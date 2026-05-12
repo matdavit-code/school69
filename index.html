@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classroom Management System</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Mitr:wght@300;400;500&family=Prompt:wght@300;400;500&family=Sarabun:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Prompt', 'sans-serif'] },
+                    colors: {
+                        primary: {
+                            50: 'var(--color-primary-50)',
+                            100: 'var(--color-primary-100)',
+                            500: 'var(--color-primary-500)',
+                            600: 'var(--color-primary-600)',
+                            700: 'var(--color-primary-700)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        :root {
+            --color-primary-50: #eff6ff;
+            --color-primary-100: #dbeafe;
+            --color-primary-500: #3b82f6;
+            --color-primary-600: #2563eb;
+            --color-primary-700: #1d4ed8;
+            --bg-body: #f3f4f6;
+        }
+        [data-theme="red"] { --color-primary-50: #fef2f2; --color-primary-100: #fee2e2; --color-primary-500: #ef4444; --color-primary-600: #dc2626; --color-primary-700: #b91c1c; }
+        [data-theme="green"] { --color-primary-50: #f0fdf4; --color-primary-100: #dcfce7; --color-primary-500: #22c55e; --color-primary-600: #16a34a; --color-primary-700: #15803d; }
+        [data-theme="purple"] { --color-primary-50: #faf5ff; --color-primary-100: #f3e8ff; --color-primary-500: #a855f7; --color-primary-600: #9333ea; --color-primary-700: #7e22ce; }
+        [data-theme="orange"] { --color-primary-50: #fff7ed; --color-primary-100: #ffedd5; --color-primary-500: #f97316; --color-primary-600: #ea580c; --color-primary-700: #c2410c; }
+
+        body { font-family: 'Prompt', sans-serif; background-color: var(--bg-body); transition: all 0.3s ease; overflow-x: hidden; }
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--color-primary-500); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--color-primary-700); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--color-primary-500); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Global Loader -->
+    <div id="globalLoader" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white text-center p-4">
+        <div class="loader mb-4 mx-auto"></div>
+        <p class="text-primary-600 font-medium">กำลังโหลดระบบ...</p>
+    </div>
+
+    <!-- Admin Gear Icon -->
+    <button id="admin-gear-icon" onclick="openAdminLogin()" class="fixed top-4 right-4 z-40 bg-white p-3 rounded-full shadow-lg text-gray-500 hover:text-primary-600 hover:scale-110 transition-all">
+        <i class="fas fa-cog text-xl"></i>
+    </button>
+
+    <!-- ========================================== -->
+    <!-- 1. STUDENT PAGES -->
+    <!-- ========================================== -->
+    
+    <div id="page-student-login" class="page-section flex-grow flex items-center justify-center p-4 fade-in hidden">
+        <div class="bg-white p-6 md:p-8 rounded-2xl shadow-xl w-full max-w-md text-center border-t-4 border-primary-500 mx-4">
+            <h1 class="text-2xl font-bold text-gray-800 mb-2" id="ui-school-name">โรงเรียนของฉัน</h1>
+            <p class="text-gray-500 mb-6 text-sm">ระบบจัดการห้องเรียน</p>
+            
+            <form id="studentLoginForm" onsubmit="handleStudentLogin(event)" class="space-y-4">
+                <div class="text-left text-sm">
+                    <label class="block font-medium mb-1">เลือกห้องเรียน</label>
+                    <select id="login-class" required class="w-full border rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary-500"></select>
+                </div>
+                <div class="text-left text-sm">
+                    <label class="block font-medium mb-1">เลขที่</label>
+                    <input type="number" id="login-no" required class="w-full border rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                </div>
+                <div class="text-left text-sm">
+                    <label class="block font-medium mb-1">รหัสประจำตัว</label>
+                    <input type="text" id="login-code" required class="w-full border rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                </div>
+                <button type="submit" class="w-full bg-primary-600 text-white font-bold py-3 rounded-lg hover:bg-primary-700 transition shadow-md">เข้าสู่ระบบนักเรียน</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="page-student-dashboard" class="page-section hidden flex-col min-h-screen fade-in">
+        <header class="bg-primary-600 text-white p-4 shadow-md flex justify-between items-center shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 md:w-12 md:h-12 bg-white text-primary-600 rounded-full flex items-center justify-center font-bold text-lg md:text-xl shadow-inner shrink-0">
+                    <span id="std-ui-no">1</span>
+                </div>
+                <div>
+                    <h2 class="font-bold text-base md:text-lg leading-tight" id="std-ui-name">ชื่อ นามสกุล</h2>
+                    <p class="text-primary-100 text-xs md:text-sm"><span id="std-ui-class">ม.1/1</span> | รหัส: <span id="std-ui-code">00000</span></p>
+                </div>
+            </div>
+            <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition shadow shrink-0">
+                <i class="fas fa-sign-out-alt md:mr-1"></i> <span class="hidden md:inline">ออกจากระบบ</span>
+            </button>
+        </header>
+
+        <main class="flex-grow p-4 max-w-5xl mx-auto w-full space-y-4 md:space-y-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+                <div class="bg-white p-3 md:p-4 rounded-xl shadow border-l-4 border-green-500">
+                    <p class="text-gray-500 text-xs md:text-sm">มาเรียน</p>
+                    <p class="text-xl md:text-2xl font-bold text-green-600" id="std-stat-present">0</p>
+                </div>
+                <div class="bg-white p-3 md:p-4 rounded-xl shadow border-l-4 border-red-500">
+                    <p class="text-gray-500 text-xs md:text-sm">ขาดเรียน</p>
+                    <p class="text-xl md:text-2xl font-bold text-red-600" id="std-stat-absent">0</p>
+                </div>
+                <div class="bg-white p-3 md:p-4 rounded-xl shadow border-l-4 border-yellow-500">
+                    <p class="text-gray-500 text-xs md:text-sm">ลา/ธุระ</p>
+                    <p class="text-xl md:text-2xl font-bold text-yellow-600" id="std-stat-leave">0</p>
+                </div>
+                <div class="bg-white p-3 md:p-4 rounded-xl shadow border-l-4 border-primary-500">
+                    <p class="text-gray-500 text-xs md:text-sm">คะแนนรวม</p>
+                    <p class="text-xl md:text-2xl font-bold text-primary-600" id="std-stat-score">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow overflow-hidden">
+                <div class="flex border-b overflow-x-auto no-scrollbar">
+                    <button onclick="switchStdTab('attendance')" id="std-tab-btn-attendance" class="px-4 md:px-6 py-3 font-medium text-primary-600 border-b-2 border-primary-600 whitespace-nowrap text-sm md:text-base transition-colors"><i class="fas fa-calendar-check mr-1 md:mr-2"></i>ประวัติมาเรียน</button>
+                    <button onclick="switchStdTab('scores')" id="std-tab-btn-scores" class="px-4 md:px-6 py-3 font-medium text-gray-500 hover:text-primary-600 whitespace-nowrap text-sm md:text-base transition-colors"><i class="fas fa-star mr-1 md:mr-2"></i>คะแนนเก็บ</button>
+                    <button onclick="switchStdTab('assignments')" id="std-tab-btn-assignments" class="px-4 md:px-6 py-3 font-medium text-gray-500 hover:text-primary-600 whitespace-nowrap text-sm md:text-base transition-colors"><i class="fas fa-tasks mr-1 md:mr-2"></i>ส่งงาน</button>
+                    <button onclick="switchStdTab('exams')" id="std-tab-btn-exams" class="px-4 md:px-6 py-3 font-medium text-gray-500 hover:text-primary-600 whitespace-nowrap text-sm md:text-base transition-colors"><i class="fas fa-laptop-code mr-1 md:mr-2"></i>บทเรียน/สอบ</button>
+                    <button onclick="switchStdTab('messages')" id="std-tab-btn-messages" class="px-4 md:px-6 py-3 font-medium text-gray-500 hover:text-primary-600 whitespace-nowrap text-sm md:text-base transition-colors"><i class="fas fa-comments mr-1 md:mr-2"></i>ติดต่อครู</button>
+                </div>
+
+                <div class="p-4 md:p-6">
+                    <div id="std-tab-attendance" class="std-tab-content">
+                        <h3 class="font-bold text-base md:text-lg mb-4 text-gray-800">รายละเอียดการเข้าเรียน</h3>
+                        <div class="overflow-x-auto w-full">
+                            <table class="w-full text-left border-collapse min-w-[300px]">
+                                <thead>
+                                    <tr class="bg-gray-50 text-gray-600 text-xs md:text-sm">
+                                        <th class="p-3 border-b">วันที่</th>
+                                        <th class="p-3 border-b text-center">สถานะ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="std-attendance-list" class="text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="std-tab-scores" class="std-tab-content hidden">
+                        <h3 class="font-bold text-base md:text-lg mb-4 text-gray-800">แจกแจงคะแนนสะสม</h3>
+                        <div id="std-score-list" class="space-y-3"></div>
+                    </div>
+                    
+                    <div id="std-tab-assignments" class="std-tab-content hidden">
+                        <h3 class="font-bold text-base md:text-lg mb-4 text-gray-800">งานที่ได้รับมอบหมาย</h3>
+                        <div id="std-assignment-list" class="grid gap-4"></div>
+                    </div>
+                    
+                    <div id="std-tab-exams" class="std-tab-content hidden">
+                        <h3 class="font-bold text-base md:text-lg mb-4 text-gray-800">MOOC & แบบทดสอบ</h3>
+                        <div id="std-exam-list" class="grid gap-4"></div>
+                    </div>
+                    
+                    <div id="std-tab-messages" class="std-tab-content hidden">
+                        <div class="flex flex-col h-[60vh] md:h-96 border rounded-lg overflow-hidden">
+                            <div class="flex-grow p-4 overflow-y-auto space-y-4 bg-gray-50" id="std-message-box"></div>
+                            <div class="p-3 border-t bg-white flex gap-2">
+                                <input type="text" id="std-msg-input" class="flex-grow border rounded-lg px-3 py-2 text-sm md:text-base focus:outline-none focus:ring-1 focus:ring-primary-500" placeholder="พิมพ์ข้อความถึงครู..." onkeypress="if(event.key === 'Enter') sendStudentMessage()">
+                                <button onclick="sendStudentMessage()" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 shrink-0"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. ADMIN PAGES -->
+    <!-- ========================================== -->
+
+    <!-- Admin Login Modal -->
+    <div id="admin-login-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden px-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl transform transition-all scale-100">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">เข้าสู่ระบบครูผู้สอน</h3>
+                <button onclick="closeAdminLogin()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="relative mb-6">
+                <input type="password" id="admin-password" placeholder="รหัสผ่าน" class="w-full border-2 rounded-lg px-4 py-3 pr-12 focus:border-primary-500 focus:outline-none text-lg" onkeypress="if(event.key === 'Enter') verifyAdminLogin()">
+                <button onclick="toggleAdminPassword()" class="absolute right-3 top-3.5 text-gray-400 hover:text-gray-600 text-xl"><i class="fas fa-eye" id="admin-pwd-eye"></i></button>
+            </div>
+            <button onclick="verifyAdminLogin()" class="w-full bg-primary-600 text-white py-3 rounded-lg font-bold hover:bg-primary-700 transition">เข้าสู่ระบบ <i class="fas fa-arrow-right ml-2"></i></button>
+        </div>
+    </div>
+
+    <!-- Admin Selection Menu -->
+    <div id="page-admin-menu" class="page-section hidden flex-grow flex items-center justify-center bg-gray-800 fade-in p-4 relative overflow-y-auto">
+        <div class="w-full max-w-4xl py-12 md:py-0">
+            <div class="text-center mb-8 md:mb-10 text-white">
+                <h1 class="text-3xl md:text-4xl font-bold mb-2">ยินดีต้อนรับ, ครูผู้สอน</h1>
+                <p class="text-gray-400">เลือกระบบที่ต้องการใช้งาน</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                <button onclick="showAdminApp('attendance')" class="bg-white rounded-2xl p-6 md:p-8 text-center shadow-lg hover:scale-105 transition-transform group border-b-4 border-blue-500">
+                    <div class="w-16 h-16 md:w-20 md:h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl md:text-3xl group-hover:bg-blue-600 group-hover:text-white transition-colors"><i class="fas fa-clipboard-user"></i></div>
+                    <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-2">เช็คชื่อ</h2>
+                    <p class="text-xs md:text-sm text-gray-500">ระบบเช็คชื่อรายบุคคล / ให้นักเรียนเช็คด้วยตนเอง</p>
+                </button>
+                <button onclick="showAdminApp('randomizer')" class="bg-white rounded-2xl p-6 md:p-8 text-center shadow-lg hover:scale-105 transition-transform group border-b-4 border-purple-500">
+                    <div class="w-16 h-16 md:w-20 md:h-20 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl md:text-3xl group-hover:bg-purple-600 group-hover:text-white transition-colors"><i class="fas fa-dice"></i></div>
+                    <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-2">สุ่มเลขที่</h2>
+                    <p class="text-xs md:text-sm text-gray-500">สุ่มตอบคำถาม ให้คะแนนพิเศษแบบ Real-time</p>
+                </button>
+                <button onclick="showAdminApp('dashboard')" class="bg-white rounded-2xl p-6 md:p-8 text-center shadow-lg hover:scale-105 transition-transform group border-b-4 border-primary-500">
+                    <div class="w-16 h-16 md:w-20 md:h-20 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl md:text-3xl group-hover:bg-primary-600 group-hover:text-white transition-colors"><i class="fas fa-desktop"></i></div>
+                    <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-2">จัดการระบบ</h2>
+                    <p class="text-xs md:text-sm text-gray-500">ตั้งค่า แดชบอร์ด ตรวจงาน และดูสรุปผล</p>
+                </button>
+            </div>
+        </div>
+        <button onclick="adminLogout()" class="absolute bottom-4 left-4 md:bottom-6 md:left-6 flex items-center gap-2 text-red-400 hover:text-white hover:bg-red-600 transition bg-gray-900/50 px-4 py-2 rounded-lg font-medium shadow-lg text-sm md:text-base">
+            <i class="fas fa-sign-out-alt"></i> <span class="hidden md:inline">ออกจากระบบครู</span>
+        </button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2.1 Admin: Attendance App -->
+    <!-- ========================================== -->
+    <div id="app-attendance" class="page-section hidden flex-col h-screen fade-in bg-white">
+        <header class="bg-blue-600 text-white p-4 flex justify-between items-center shadow-md shrink-0">
+            <h1 class="text-lg md:text-xl font-bold"><i class="fas fa-clipboard-user mr-2"></i> ระบบเช็คชื่อเข้าเรียน</h1>
+            <button onclick="showPage('admin-menu')" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-sm transition"><i class="fas fa-arrow-left mr-1"></i> <span class="hidden md:inline">กลับหน้าหลัก</span></button>
+        </header>
+        
+        <div id="att-setup" class="flex-grow flex items-center justify-center p-4 bg-gray-50 overflow-y-auto">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow w-full max-w-md">
+                <h2 class="text-xl font-bold mb-4">ตั้งค่าการเช็คชื่อ</h2>
+                <div class="mb-4 p-3 bg-blue-50 rounded-lg text-center border border-blue-100">
+                    <p class="text-sm text-blue-600 font-bold">วันที่: <span id="att-current-date-display"></span></p>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block mb-1 text-sm text-gray-600">เลือกห้องเรียน</label>
+                        <select id="att-class-select" class="w-full border rounded p-2" onchange="checkAttendanceStatus()"></select>
+                        <p id="att-status-msg" class="text-sm mt-2 font-bold"></p>
+                    </div>
+                    <div>
+                        <label class="block mb-1 text-sm text-gray-600">รูปแบบ</label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-2"><input type="radio" name="att-mode" value="teacher" checked> ครูเช็คเอง</label>
+                            <label class="flex items-center gap-2"><input type="radio" name="att-mode" value="student"> นักเรียนเช็ค (Kiosk)</label>
+                        </div>
+                    </div>
+                    <div id="att-timer-setting" class="hidden">
+                        <label class="block mb-1 text-sm text-gray-600">เวลา (นาที)</label>
+                        <input type="number" id="att-minutes" value="5" class="w-full border rounded p-2">
+                    </div>
+                    <button onclick="startAttendance()" class="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700 mt-4">เริ่มเช็คชื่อ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="att-kiosk" class="hidden flex-grow flex flex-col bg-gray-900 text-white p-4 overflow-y-auto">
+            <div id="kiosk-header" class="text-center py-4 border-b border-gray-800 mb-4 transition-all">
+                <h2 class="text-2xl md:text-3xl font-bold text-blue-400">เหลือเวลาเข้าห้อง <span id="kiosk-timer" class="text-red-500 font-mono">05:00</span> นาที</h2>
+            </div>
+            
+            <div id="kiosk-controls-wrapper" class="bg-gray-800 rounded-xl p-4 md:p-6 mb-6 shadow-inner border border-gray-700 relative flex flex-col transition-all duration-300">
+                <button id="kiosk-expand-btn" onclick="toggleKioskFullscreen()" class="absolute top-2 right-2 md:top-4 md:right-4 text-gray-400 hover:text-white bg-gray-700 hover:bg-gray-600 px-3 py-1.5 md:px-4 md:py-2 rounded-lg transition shadow z-20 text-sm md:text-base">
+                    <i class="fas fa-expand-arrows-alt mr-1"></i> <span class="hidden md:inline">ขยายเต็มจอ</span>
+                </button>
+
+                <div class="flex justify-center mb-6 mt-10 md:mt-0 relative z-10">
+                    <div class="bg-gray-900 p-1 rounded-full flex gap-1 border border-gray-700 shadow-inner">
+                        <label class="cursor-pointer relative">
+                            <input type="radio" name="kiosk-action" value="present" class="peer sr-only" checked>
+                            <div class="px-6 py-2 md:px-8 md:py-3 rounded-full peer-checked:text-white text-gray-400 font-bold transition-all peer-checked:bg-green-600 peer-checked:shadow-lg text-sm md:text-lg">มาเรียน</div>
+                        </label>
+                        <label class="cursor-pointer relative">
+                            <input type="radio" name="kiosk-action" value="leave" class="peer sr-only">
+                            <div class="px-6 py-2 md:px-8 md:py-3 rounded-full peer-checked:text-white text-gray-400 font-bold transition-all peer-checked:bg-yellow-600 peer-checked:shadow-lg text-sm md:text-lg">ลาเรียน</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex-grow flex flex-col items-center">
+                    <h3 id="kiosk-unchecked-title" class="text-center font-bold mb-4 md:mb-6 text-gray-300 border-b border-gray-700 pb-2 w-full max-w-md text-sm md:text-base">รอกดเลขที่</h3>
+                    <div id="kiosk-unchecked" class="flex flex-row flex-wrap justify-center gap-2 md:gap-4 content-start overflow-y-auto pb-4 md:pb-8 w-full"></div>
+                </div>
+            </div>
+
+            <div id="kiosk-results-wrapper" class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow transition-all">
+                <div class="bg-green-900/30 border border-green-800 rounded-xl p-4 flex flex-col shadow-inner">
+                    <h3 class="text-center font-bold text-green-400 mb-4 border-b border-green-800 pb-2 text-sm md:text-base">มาเรียน (รวมสาย)</h3>
+                    <div id="kiosk-present" class="flex-grow flex flex-row flex-wrap justify-center gap-2 content-start overflow-y-auto max-h-48 md:max-h-64"></div>
+                </div>
+                <div class="bg-yellow-900/30 border border-yellow-800 rounded-xl p-4 flex flex-col shadow-inner">
+                    <h3 class="text-center font-bold text-yellow-400 mb-4 border-b border-yellow-800 pb-2 text-sm md:text-base">ลาเรียน / ติดธุระ</h3>
+                    <div id="kiosk-other" class="flex-grow flex flex-row flex-wrap justify-center gap-2 content-start overflow-y-auto max-h-48 md:max-h-64"></div>
+                </div>
+            </div>
+
+            <div id="kiosk-footer" class="mt-4 md:mt-8 text-center transition-all pb-4">
+                <button onclick="finishKioskAttendance()" class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 md:px-10 md:py-4 rounded-xl font-bold text-lg md:text-xl shadow-lg transition-transform hover:scale-105">ปิดรับการเช็คชื่อ / สรุปผล</button>
+            </div>
+        </div>
+        
+        <div id="att-teacher-view" class="hidden flex-grow flex flex-col items-center justify-center p-8 text-center overflow-y-auto">
+             <div class="bg-gray-100 rounded-full w-24 h-24 md:w-32 md:h-32 flex items-center justify-center mx-auto mb-6 text-3xl md:text-4xl font-bold text-blue-600" id="tch-att-no">1</div>
+             <h2 class="text-3xl md:text-5xl font-bold text-gray-800 mb-2" id="tch-att-name">ชื่อ นามสกุล</h2>
+             <p class="text-lg md:text-xl text-gray-500 mb-8 md:mb-10" id="tch-att-code">รหัส: 00000</p>
+             <div class="grid grid-cols-2 md:flex md:flex-wrap justify-center gap-3 md:gap-4 w-full max-w-2xl">
+                 <button onclick="recordTeacherAtt('present')" class="flex-1 bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl text-lg md:text-xl font-bold shadow">มา</button>
+                 <button onclick="recordTeacherAtt('leave')" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white py-4 rounded-xl text-lg md:text-xl font-bold shadow">ลา/ธุระ</button>
+                 <button onclick="recordTeacherAtt('absent')" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-4 rounded-xl text-lg md:text-xl font-bold shadow">ขาด</button>
+                 <button onclick="recordTeacherAtt('skip')" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white py-4 rounded-xl text-lg md:text-xl font-bold shadow">ข้าม</button>
+             </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2.2 Admin: Randomizer App -->
+    <!-- ========================================== -->
+    <div id="app-randomizer" class="page-section hidden flex-col h-screen fade-in bg-gray-900 text-white">
+        <header class="bg-purple-700 p-4 flex justify-between items-center shadow-md shrink-0">
+            <h1 class="text-lg md:text-xl font-bold"><i class="fas fa-dice mr-2"></i> ระบบสุ่มเลขที่</h1>
+            <button onclick="showPage('admin-menu')" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-sm transition"><i class="fas fa-arrow-left mr-1"></i> <span class="hidden md:inline">กลับหน้าหลัก</span></button>
+        </header>
+
+        <div id="rnd-setup" class="flex-grow flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-gray-800 p-6 md:p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-700">
+                <h2 class="text-xl font-bold mb-6 text-center">ตั้งค่าระบบสุ่ม</h2>
+                <div class="space-y-4 mb-6 text-left">
+                    <div>
+                        <label class="text-gray-400 text-sm mb-1 block">เลือกห้องเรียน</label>
+                        <select id="rnd-class-select" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-purple-500 outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="text-gray-400 text-sm mb-1 block">เลือกชุดคำถาม (ไม่บังคับ)</label>
+                        <select id="rnd-topic-select" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-purple-500 outline-none">
+                            <option value="">-- ไม่ใช้คำถาม (สุ่มแค่คน) --</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="startRandomizer()" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-500 transition text-lg shadow-lg shadow-purple-900/50">เริ่มระบบสุ่ม</button>
+            </div>
+        </div>
+
+        <div id="rnd-play" class="hidden flex-grow flex flex-col items-center justify-center p-4 relative overflow-y-auto">
+            <div class="absolute top-4 right-4 bg-gray-800 px-3 py-1 md:px-4 md:py-2 rounded-lg border border-gray-700 text-xs md:text-sm">
+                มาเรียน <span id="rnd-present-count" class="text-green-400 font-bold">0</span> คน
+            </div>
+            
+            <div class="text-center w-full max-w-3xl">
+                <div class="relative w-48 h-48 md:w-64 md:h-64 mx-auto mb-6 flex items-center justify-center">
+                    <svg class="absolute inset-0 w-full h-full transform -rotate-90 hidden" id="rnd-timer-svg" viewBox="0 0 256 256">
+                        <circle cx="128" cy="128" r="120" stroke="currentColor" stroke-width="12" fill="transparent" class="text-gray-800" />
+                        <circle cx="128" cy="128" r="120" stroke="currentColor" stroke-width="12" fill="transparent" stroke-dasharray="754" stroke-dashoffset="0" class="text-green-500 transition-all duration-1000 ease-linear drop-shadow-md" id="rnd-timer-circle" />
+                    </svg>
+                    <div id="rnd-display" class="text-7xl md:text-9xl font-bold text-purple-400 drop-shadow-[0_0_15px_rgba(168,85,247,0.5)] font-mono transition-all z-10 relative">??</div>
+                </div>
+                
+                <h2 id="rnd-name-display" class="text-2xl md:text-3xl font-medium text-gray-300 mb-4 h-8 md:h-10">...</h2>
+                <div id="rnd-question-display" class="text-lg md:text-2xl text-yellow-400 font-bold mb-8 px-4 text-center hidden min-h-[3rem] bg-gray-800/50 p-4 rounded-xl border border-yellow-500/30"></div>
+                
+                <div id="rnd-controls">
+                    <button onclick="rollRandom()" class="bg-purple-600 hover:bg-purple-500 text-white px-8 py-3 md:px-10 md:py-4 rounded-full font-bold text-xl md:text-2xl shadow-[0_0_20px_rgba(168,85,247,0.6)] transition-all active:scale-95">
+                        <i class="fas fa-random mr-2"></i> สุ่มเลย!
+                    </button>
+                </div>
+
+                <div id="rnd-scoring" class="hidden mt-6 md:mt-8">
+                    <div id="rnd-pre-score-controls" class="flex gap-3 md:gap-4 justify-center">
+                        <button onclick="startRndTimer()" class="bg-green-600 hover:bg-green-500 px-6 py-2 md:px-8 md:py-3 rounded-full font-bold text-lg md:text-xl shadow-lg"><i class="fas fa-play mr-2"></i> เริ่ม</button>
+                        <button onclick="skipRandom()" class="bg-gray-600 hover:bg-gray-500 px-6 py-2 md:px-8 md:py-3 rounded-full font-bold text-lg md:text-xl shadow-lg"><i class="fas fa-forward mr-2"></i> ข้าม</button>
+                    </div>
+                    <div id="rnd-actual-scoring" class="hidden">
+                        <div class="text-lg md:text-xl mb-4">เวลาตอบ: <span id="rnd-timer" class="text-yellow-400 font-mono font-bold">10</span> วิ</div>
+                        <div class="flex flex-wrap justify-center gap-3 md:gap-4">
+                            <button onclick="giveScore(1)" class="bg-blue-600 hover:bg-blue-500 w-14 h-14 md:w-16 md:h-16 rounded-full font-bold text-lg md:text-xl shadow-lg">+1</button>
+                            <button onclick="giveScore(2)" class="bg-green-600 hover:bg-green-500 w-14 h-14 md:w-16 md:h-16 rounded-full font-bold text-lg md:text-xl shadow-lg">+2</button>
+                            <button onclick="giveScore(-1)" class="bg-red-600 hover:bg-red-500 w-14 h-14 md:w-16 md:h-16 rounded-full font-bold text-lg md:text-xl shadow-lg">-1</button>
+                            <button onclick="giveScore(0)" class="bg-gray-600 hover:bg-gray-500 w-14 h-14 md:w-16 md:h-16 rounded-full font-bold text-lg md:text-xl shadow-lg">0</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2.3 Admin: Dashboard -->
+    <!-- ========================================== -->
+    <div id="app-dashboard" class="page-section hidden flex flex-col md:flex-row h-screen bg-gray-100 fade-in overflow-hidden">
+        <aside class="w-full md:w-64 bg-white shadow-md md:shadow-xl flex flex-col z-20 shrink-0">
+            <div class="p-3 md:p-4 bg-primary-600 text-white flex justify-between items-center">
+                <div class="overflow-hidden pr-2 flex items-center gap-2">
+                    <i class="fas fa-chalkboard-teacher text-xl md:hidden"></i>
+                    <div>
+                        <span class="font-bold text-base md:text-lg block truncate" id="admin-sys-name">ระบบครูผู้สอน</span>
+                        <span class="text-xs text-primary-200 block truncate hidden md:block" id="admin-sys-school">โรงเรียน...</span>
+                    </div>
+                </div>
+                <button onclick="showPage('admin-menu')" class="text-primary-100 hover:text-white shrink-0 ml-2" title="กลับเมนูหลัก"><i class="fas fa-home text-lg"></i></button>
+            </div>
+            
+            <div class="flex flex-col md:flex-grow md:overflow-y-auto">
+                <nav class="w-full overflow-x-auto bg-white border-b md:border-b-0 no-scrollbar flex-shrink-0">
+                    <ul class="flex md:flex-col flex-nowrap w-max md:w-full">
+                        <li><a href="#" onclick="showAdminPanel('classes')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="classes"><i class="fas fa-chalkboard w-5 text-center"></i> <span>1. จัดการห้องเรียน</span></a></li>
+                        <li><a href="#" onclick="showAdminPanel('students')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="students"><i class="fas fa-users w-5 text-center"></i> <span>2. จัดการนักเรียน</span></a></li>
+                        <li><a href="#" onclick="showAdminPanel('assignments')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="assignments"><i class="fas fa-tasks w-5 text-center"></i> <span>3. ระบบสั่งงาน</span></a></li>
+                        <li><a href="#" onclick="showAdminPanel('grading')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="grading"><i class="fas fa-check-circle w-5 text-center"></i> <span>4. ระบบตรวจงาน</span></a></li>
+                        <li><a href="#" onclick="showAdminPanel('exams')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="exams"><i class="fas fa-laptop-code w-5 text-center"></i> <span>5. สอบหลังเรียน (MOOC)</span></a></li>
+                        <li><a href="#" onclick="showAdminPanel('random-questions')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="random-questions"><i class="fas fa-question-circle w-5 text-center"></i> <span>6. คำถามสุ่ม</span></a></li>
+                        <li><a href="#" onclick="showAdminPanel('scores')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="scores"><i class="fas fa-chart-bar w-5 text-center"></i> <span>7. เช็คคะแนนรวม</span></a></li>
+                        <li><a href="#" onclick="showAdminPanel('attendance-view')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="attendance-view"><i class="fas fa-calendar-check w-5 text-center"></i> <span>8. ประวัติมาเรียนรายวัน</span></a></li>
+                        <li><a href="#" onclick="showAdminPanel('messages')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link relative whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="messages">
+                            <i class="fas fa-comments w-5 text-center"></i> <span>9. ข้อความจากนักเรียน</span> 
+                            <span class="ml-2 bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full hidden" id="msg-badge">0</span>
+                        </a></li>
+                        <li><a href="#" onclick="showAdminPanel('setting')" class="block px-4 py-3 md:px-6 md:py-3 text-gray-600 hover:bg-primary-50 hover:text-primary-600 admin-nav-link whitespace-nowrap text-sm md:text-base flex items-center gap-2" data-panel="setting"><i class="fas fa-cog w-5 text-center"></i> <span>10. ตั้งค่าทั่วไป</span></a></li>
+                    </ul>
+                </nav>
+
+                <div class="md:hidden flex bg-gray-50 border-b p-2 gap-2 text-xs w-full shrink-0">
+                    <button onclick="fetchLatestData()" class="flex-1 bg-blue-100 text-blue-700 py-2 rounded-lg font-bold"><i class="fas fa-cloud-download-alt"></i> ดึงข้อมูล</button>
+                    <button onclick="forceSync()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-bold"><i class="fas fa-sync-alt"></i> บันทึกข้อมูล</button>
+                </div>
+                <div class="hidden md:flex p-4 border-t text-center flex-col gap-2 mt-auto">
+                    <button onclick="fetchLatestData()" class="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 py-2 rounded-lg font-bold transition shadow-sm"><i class="fas fa-cloud-download-alt mr-1"></i> ดึงข้อมูลจากชีตล่าสุด</button>
+                    <button onclick="forceSync()" class="text-sm text-gray-500 hover:text-primary-600 py-1"><i class="fas fa-sync-alt mr-1"></i> ซิงค์ข้อมูล</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Panel Content -->
+        <main class="flex-grow p-4 md:p-8 overflow-y-auto w-full">
+            <div id="panel-setting" class="admin-panel hidden">
+                <h2 class="text-xl md:text-2xl font-bold mb-4 md:mb-6 text-gray-800 border-b pb-2">ตั้งค่าทั่วไป</h2>
+                <div class="bg-white p-4 md:p-6 rounded-xl shadow max-w-2xl space-y-4">
+                    <div><label class="block text-sm font-medium mb-1">ชื่อโรงเรียน</label><input type="text" id="cfg-school" class="w-full border rounded p-2" onkeypress="if(event.key === 'Enter') saveConfig()"></div>
+                    <div><label class="block text-sm font-medium mb-1">ชื่อครูผู้สอน</label><input type="text" id="cfg-teacher" class="w-full border rounded p-2" onkeypress="if(event.key === 'Enter') saveConfig()"></div>
+                    <div><label class="block text-sm font-medium mb-1">ปีการศึกษา</label><input type="text" id="cfg-year" class="w-full border rounded p-2" onkeypress="if(event.key === 'Enter') saveConfig()"></div>
+                    <div><label class="block text-sm font-medium mb-2">Theme Color (สีหลักของแอป)</label><div class="flex flex-wrap gap-3"><button onclick="swapColorClass('blue')" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-blue-600 ring-2 ring-offset-2 ring-transparent hover:ring-blue-600 transition"></button><button onclick="swapColorClass('green')" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-green-500 ring-2 ring-offset-2 ring-transparent hover:ring-green-500 transition"></button><button onclick="swapColorClass('purple')" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-purple-600 ring-2 ring-offset-2 ring-transparent hover:ring-purple-600 transition"></button><button onclick="swapColorClass('red')" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-red-500 ring-2 ring-offset-2 ring-transparent hover:ring-red-500 transition"></button><button onclick="swapColorClass('orange')" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-orange-500 ring-2 ring-offset-2 ring-transparent hover:ring-orange-500 transition"></button></div></div>
+                    <button onclick="saveConfig()" class="w-full md:w-auto bg-primary-600 text-white px-6 py-2 rounded shadow hover:bg-primary-700 mt-4">บันทึกการตั้งค่า</button>
+                </div>
+            </div>
+
+            <div id="panel-classes" class="admin-panel hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 border-b pb-2"><h2 class="text-xl md:text-2xl font-bold text-gray-800">จัดการห้องเรียน / รายวิชา</h2><button onclick="addClassModal()" class="w-full md:w-auto bg-green-500 text-white px-4 py-2 rounded shadow hover:bg-green-600"><i class="fas fa-plus"></i> เพิ่มห้อง</button></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="class-list-container"></div>
+            </div>
+
+            <div id="panel-students" class="admin-panel hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 border-b pb-2"><h2 class="text-xl md:text-2xl font-bold text-gray-800">จัดการนักเรียน</h2><div class="flex flex-wrap gap-2 w-full md:w-auto"><select id="std-filter-class" class="flex-grow md:flex-grow-0 border rounded p-2 text-sm" onchange="renderStudentTable()"></select><button onclick="addStudentModal()" class="flex-grow md:flex-grow-0 bg-green-500 text-white px-3 py-2 rounded shadow hover:bg-green-600 text-sm"><i class="fas fa-user-plus mr-1"></i> เพิ่ม 1 คน</button><button onclick="addBulkStudentModal()" class="flex-grow md:flex-grow-0 w-full sm:w-auto bg-blue-500 text-white px-3 py-2 rounded shadow hover:bg-blue-600 text-sm"><i class="fas fa-file-excel mr-1"></i> นำเข้า</button></div></div>
+                <div class="bg-white rounded-xl shadow overflow-x-auto w-full"><table class="w-full text-left min-w-[500px]"><thead class="bg-gray-50 text-gray-600 border-b"><tr><th class="p-3 md:p-4">เลขที่</th><th class="p-3 md:p-4">รหัส</th><th class="p-3 md:p-4">ชื่อ-สกุล</th><th class="p-3 md:p-4 text-right">จัดการ</th></tr></thead><tbody id="admin-std-table" class="divide-y text-sm md:text-base"></tbody></table></div>
+            </div>
+
+            <div id="panel-assignments" class="admin-panel hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 border-b pb-2"><h2 class="text-xl md:text-2xl font-bold text-gray-800">ระบบสั่งงาน</h2><button onclick="addAssignmentModal()" class="w-full md:w-auto bg-green-500 text-white px-4 py-2 rounded shadow hover:bg-green-600"><i class="fas fa-plus"></i> เพิ่มงานใหม่</button></div>
+                <div class="mb-4"><select id="assign-filter-class" class="border rounded p-2 w-full md:max-w-xs text-sm" onchange="renderAssignments()"></select></div><div class="grid gap-4" id="admin-assignment-list"></div>
+            </div>
+
+            <div id="panel-random-questions" class="admin-panel hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 border-b pb-2"><h2 class="text-xl md:text-2xl font-bold text-gray-800">จัดการคำถามสุ่ม</h2><button onclick="addRandomQuestionModal()" class="w-full md:w-auto bg-green-500 text-white px-4 py-2 rounded shadow hover:bg-green-600"><i class="fas fa-plus"></i> เพิ่มคำถาม</button></div>
+                <div class="bg-white rounded-xl shadow overflow-hidden p-2 md:p-4"><div id="admin-rq-list" class="space-y-4"></div></div>
+            </div>
+
+            <div id="panel-exams" class="admin-panel hidden">
+                <div id="mooc-main-view">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 border-b pb-2"><h2 class="text-xl md:text-2xl font-bold text-gray-800">สอบหลังเรียน (MOOC)</h2><button onclick="toggleMoocForm(true)" class="w-full md:w-auto bg-green-500 text-white px-4 py-2 rounded shadow hover:bg-green-600"><i class="fas fa-plus"></i> สร้างบทเรียนใหม่</button></div>
+                    <div class="mb-4"><select id="mooc-filter-class" class="border rounded p-2 w-full md:max-w-xs text-sm" onchange="renderExams()"></select></div><div class="grid gap-4" id="admin-mooc-list"></div>
+                </div>
+                <div id="mooc-form-view" class="hidden">
+                    <div class="flex justify-between items-center mb-4 md:mb-6 border-b pb-2"><h2 class="text-lg md:text-2xl font-bold text-gray-800" id="mooc-form-title-text">จัดการบทเรียนและแบบทดสอบ</h2><button onclick="toggleMoocForm(false)" class="text-gray-500 hover:text-red-500"><i class="fas fa-times text-xl"></i></button></div>
+                    <div class="space-y-4 md:space-y-6 bg-white p-4 md:p-6 rounded-xl shadow"><input type="hidden" id="mooc-edit-id"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="block text-sm font-medium mb-1">หัวข้อบทเรียน <span class="text-red-500">*</span></label><input type="text" id="mooc-input-title" class="w-full border rounded p-2 focus:ring-primary-500 outline-none text-sm md:text-base"></div><div><label class="block text-sm font-medium mb-1">สำหรับห้องเรียน <span class="text-red-500">*</span></label><select id="mooc-input-class" class="w-full border rounded p-2 text-sm md:text-base"></select></div></div><div><label class="block text-sm font-medium mb-1">เนื้อหาบทเรียน</label><textarea id="mooc-input-content" rows="4" class="w-full border rounded p-2 focus:ring-primary-500 outline-none text-sm md:text-base" placeholder="พิมพ์เนื้อหา..."></textarea></div><div class="border-t pt-4 md:pt-6"><div class="flex justify-between items-center mb-4"><h3 class="font-bold text-base md:text-lg text-gray-700">ชุดแบบทดสอบ (Quiz)</h3><button onclick="addMoocQuestion()" class="bg-blue-100 text-blue-600 px-3 py-1.5 md:px-4 md:py-2 rounded hover:bg-blue-200 text-xs md:text-sm font-bold"><i class="fas fa-plus mr-1"></i> เพิ่มข้อสอบ</button></div><div id="mooc-questions-container" class="space-y-4"></div></div><div class="pt-4 border-t flex flex-col-reverse md:flex-row justify-end gap-3"><button onclick="toggleMoocForm(false)" class="w-full md:w-auto px-6 py-2 border rounded hover:bg-gray-50 text-gray-600">ยกเลิก</button><button onclick="saveMooc()" class="w-full md:w-auto bg-primary-600 text-white px-6 py-2 rounded hover:bg-primary-700 shadow font-bold"><i class="fas fa-save mr-1"></i> บันทึกข้อมูล</button></div></div>
+                </div>
+            </div>
+
+            <div id="panel-grading" class="admin-panel hidden">
+                <h2 class="text-xl md:text-2xl font-bold mb-4 md:mb-6 text-gray-800 border-b pb-2">ระบบตรวจงาน</h2>
+                <div class="bg-white p-4 rounded-xl shadow mb-6 flex flex-col md:flex-row gap-4 items-end"><div class="w-full md:flex-grow md:min-w-[200px]"><label class="block text-sm font-medium mb-1 text-gray-600">เลือกห้องเรียน</label><select id="grad-filter-class" class="w-full border rounded p-2 text-sm" onchange="populateGradingAssignments()"></select></div><div class="w-full md:flex-grow md:min-w-[200px]"><label class="block text-sm font-medium mb-1 text-gray-600">เลือกชิ้นงาน</label><select id="grad-filter-assign" class="w-full border rounded p-2 text-sm" onchange="renderGradingList()"><option value="">-- กรุณาเลือกห้องเรียนก่อน --</option></select></div></div>
+                <div class="bg-white rounded-xl shadow overflow-x-auto w-full"><table class="w-full text-left min-w-[600px]"><thead class="bg-gray-50 text-gray-600 border-b text-sm"><tr><th class="p-3 md:p-4 w-16 text-center">เลขที่</th><th class="p-3 md:p-4 w-48">ชื่อ-สกุล</th><th class="p-3 md:p-4 text-center w-24">สถานะ</th><th class="p-3 md:p-4 text-center w-32">คะแนนที่ได้</th><th class="p-3 md:p-4 text-center">หมายเหตุ (Feedback)</th></tr></thead><tbody id="admin-grad-table" class="divide-y text-sm md:text-base"><tr><td colspan="5" class="p-8 text-center text-gray-500">กรุณาเลือกห้องเรียนและชิ้นงานด้านบน</td></tr></tbody></table></div>
+                <div class="mt-4 flex justify-end hidden" id="grad-save-btn-container"><button onclick="saveGradingScores()" class="w-full md:w-auto bg-green-600 text-white px-6 py-3 rounded-lg shadow hover:bg-green-700 font-bold"><i class="fas fa-save mr-1"></i> บันทึกผลการตรวจ</button></div>
+            </div>
+
+            <div id="panel-scores" class="admin-panel hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 border-b pb-2"><h2 class="text-xl md:text-2xl font-bold text-gray-800">เช็คคะแนนรวม</h2><select id="score-filter-class" class="border rounded p-2 w-full md:min-w-[150px] text-sm" onchange="renderScoresOverview()"></select></div>
+                <div class="bg-white rounded-xl shadow overflow-x-auto w-full"><table class="w-full text-left border-collapse min-w-[600px] text-sm md:text-base"><thead class="bg-primary-50 text-primary-800 border-b" id="score-table-head"></thead><tbody id="score-table-body" class="divide-y"><tr><td class="p-8 text-center text-gray-500">กรุณาเลือกห้องเรียน</td></tr></tbody></table></div>
+            </div>
+
+            <div id="panel-attendance-view" class="admin-panel hidden">
+                <div class="flex justify-between items-center mb-4 md:mb-6 border-b pb-2"><h2 class="text-xl md:text-2xl font-bold text-gray-800">ประวัติมาเรียนรายวัน</h2></div>
+                <div class="bg-white p-4 rounded-xl shadow mb-6 flex flex-col md:flex-row gap-4 items-end"><div class="w-full md:flex-grow md:min-w-[200px]"><label class="block text-sm font-medium mb-1 text-gray-600">เลือกห้องเรียน</label><select id="att-view-filter-class" class="w-full border rounded p-2 focus:ring-primary-500 outline-none text-sm" onchange="renderAttendanceView()"></select></div><div class="w-full md:flex-grow md:min-w-[200px]"><label class="block text-sm font-medium mb-1 text-gray-600">เลือกวันที่ตรวจสอบ (ปฏิทิน)</label><input type="date" id="att-view-filter-date" class="w-full border rounded p-2 focus:ring-primary-500 outline-none text-sm" onchange="renderAttendanceView()"></div></div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6" id="att-view-summary"></div>
+                <div class="bg-white rounded-xl shadow overflow-x-auto w-full"><table class="w-full text-left min-w-[600px] text-sm md:text-base"><thead class="bg-gray-50 text-gray-600 border-b"><tr><th class="p-3 md:p-4 w-16 text-center">เลขที่</th><th class="p-3 md:p-4">ชื่อ-สกุล</th><th class="p-3 md:p-4 text-center">สถานะ (วันที่เลือก)</th><th class="p-3 md:p-4 text-center border-l bg-gray-100/50">สถิติสะสม (มา/ขาด/ลา)</th><th class="p-3 md:p-4 text-center border-l bg-gray-100/50">คิดเป็น %</th></tr></thead><tbody id="att-view-table-body" class="divide-y"><tr><td colspan="5" class="p-8 text-center text-gray-500">กรุณาเลือกห้องเรียน</td></tr></tbody></table></div>
+                <div class="mt-3 text-xs text-gray-500 text-right">* กดที่ชื่อนักเรียนเพื่อดูประวัติเข้าเรียนทั้งหมด</div>
+            </div>
+            
+            <div id="panel-messages" class="admin-panel hidden">
+                 <h2 class="text-xl md:text-2xl font-bold mb-4 md:mb-6 text-gray-800 border-b pb-2">ข้อความจากนักเรียน</h2>
+                 <div class="bg-white rounded-xl shadow p-2 md:p-4" id="admin-msg-list"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="teacher-chat-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden px-2 md:px-4 py-4">
+        <div class="bg-white rounded-2xl w-full max-w-xl shadow-2xl flex flex-col h-full max-h-[90vh] md:h-[600px] overflow-hidden">
+            <div class="p-3 md:p-4 flex justify-between items-center bg-primary-600 text-white"><div><h3 class="text-base md:text-lg font-bold" id="chat-modal-title">ชื่อนักเรียน</h3><p class="text-xs text-primary-100" id="chat-modal-subtitle">ม.1/1 | เลขที่ 1</p></div><button onclick="closeTeacherChat()" class="text-white hover:text-red-200 transition transform hover:scale-110 p-2"><i class="fas fa-times text-xl"></i></button></div>
+            <div class="flex-grow p-3 md:p-4 overflow-y-auto space-y-4 bg-gray-50" id="teacher-chat-box"></div>
+            <div class="p-3 md:p-4 border-t bg-white flex gap-2"><input type="text" id="teacher-chat-input" class="flex-grow border rounded-lg px-3 md:px-4 py-2 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="พิมพ์ข้อความตอบกลับ..." onkeypress="if(event.key === 'Enter') sendTeacherMessage()"><button onclick="sendTeacherMessage()" class="bg-primary-600 text-white px-4 md:px-5 py-2 rounded-lg hover:bg-primary-700 transition font-bold shrink-0"><i class="fas fa-paper-plane md:mr-1"></i> <span class="hidden md:inline">ส่ง</span></button></div>
+        </div>
+    </div>
+
+    <div id="student-attendance-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden px-4">
+        <div class="bg-white rounded-2xl p-4 md:p-6 w-full max-w-md shadow-2xl flex flex-col max-h-[80vh]">
+            <div class="flex justify-between items-center mb-4"><h3 class="text-lg md:text-xl font-bold text-gray-800" id="std-att-modal-title">ประวัติการเข้าเรียน</h3><button onclick="closeStudentAttendanceModal()" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-times text-xl"></i></button></div>
+            <div class="overflow-y-auto flex-grow rounded-lg border"><table class="w-full text-left border-collapse text-sm md:text-base"><thead class="bg-gray-100 sticky top-0 shadow-sm"><tr><th class="p-3 border-b text-gray-600">วันที่</th><th class="p-3 border-b text-gray-600 text-center">สถานะ</th></tr></thead><tbody id="std-att-modal-list" class="divide-y"></tbody></table></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CORE FUNCTIONS ---
+        function hideLoader() {
+            const loader = document.getElementById('globalLoader');
+            if (loader) loader.classList.add('hidden');
+        }
+
+        function cleanDateString(str) {
+            if (!str) return '';
+            let s = String(str);
+            if (s.includes('GMT')) s = s.substring(0, s.indexOf('GMT')).trim();
+            if (s.includes('(')) s = s.substring(0, s.indexOf('(')).trim();
+            return s;
+        }
+
+        function getThaiDateTimeStr() {
+            const now = new Date();
+            const day = now.getDate().toString().padStart(2, '0');
+            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const month = months[now.getMonth()];
+            const year = now.getFullYear() + 543;
+            const time = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+            return `${day} ${month} ${year} ${time} น.`;
+        }
+
+        function formatThaiDateOnly(dateStr) {
+            if (!dateStr) return '';
+            let str = String(dateStr);
+            if (str.includes('ม.ค.') || str.includes('ก.พ.') || str.includes('มี.ค.') || str.includes('เม.ย.') || str.includes('พ.ค.') || str.includes('มิ.ย.') || str.includes('ก.ค.') || str.includes('ส.ค.') || str.includes('ก.ย.') || str.includes('ต.ค.') || str.includes('พ.ย.') || str.includes('ธ.ค.')) {
+                return cleanDateString(str);
+            }
+            try {
+                let d = new Date(str);
+                if (!isNaN(d.getTime())) {
+                    const day = d.getDate().toString().padStart(2, '0');
+                    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+                    const month = months[d.getMonth()];
+                    const year = d.getFullYear() + 543;
+                    return `${day} ${month} ${year}`;
+                }
+            } catch(e) {}
+            return cleanDateString(str);
+        }
+
+        function formatChatTime(timeStr) {
+            if (!timeStr) return '';
+            let str = String(timeStr);
+            if (str.includes('ม.ค.') || str.includes('ก.พ.') || str.includes('มี.ค.') || str.includes('เม.ย.') || str.includes('พ.ค.') || str.includes('มิ.ย.') || str.includes('ก.ค.') || str.includes('ส.ค.') || str.includes('ก.ย.') || str.includes('ต.ค.') || str.includes('พ.ย.') || str.includes('ธ.ค.')) {
+                return cleanDateString(str);
+            }
+            try {
+                let d = new Date(str);
+                if (!isNaN(d.getTime())) {
+                    const day = d.getDate().toString().padStart(2, '0');
+                    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+                    const month = months[d.getMonth()];
+                    const year = d.getFullYear() + 543;
+                    const time = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                    return `${day} ${month} ${year} ${time} น.`;
+                }
+            } catch(e) {}
+            return cleanDateString(str);
+        }
+
+        function showRemarkModal(remarkText) {
+            Swal.fire({
+                title: 'หมายเหตุจากครูผู้สอน',
+                text: remarkText,
+                icon: 'info',
+                confirmButtonText: 'รับทราบ',
+                confirmButtonColor: '#3b82f6',
+                customClass: { popup: 'rounded-2xl' }
+            });
+        }
+
+        function toast(title, icon = 'success') {
+            Swal.fire({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000, icon: icon, title: title });
+        }
+
+        // --- STATE & INITIALIZATION ---
+        let appState = { config: { schoolName: "โรงเรียนของฉัน", teacherName: "ครูผู้สอน", theme: "blue", academicYear: "2567" }, classes: [], students: [], attendance: [], assignments: [], grades: [], messages: [], exams: [], randomQuestions: [] };
+        let currentUser = null; 
+        let activeChatStudentId = null;
+        let pollingInterval = null;
+
+        function refreshAllDropdowns() {
+            const classes = appState.classes || [];
+            const updateSelect = (id, defaultText) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const currentVal = el.value;
+                let html = '';
+                if (defaultText) html += `<option value="">${defaultText}</option>`;
+                classes.forEach(c => { html += `<option value="${c.id}">${c.name}</option>`; });
+                el.innerHTML = html;
+                if (currentVal && classes.some(c => c.id === currentVal)) el.value = currentVal;
+            };
+
+            updateSelect('login-class', '-- เลือกห้องเรียน --');
+            updateSelect('std-filter-class', '-- ทุกห้อง --');
+            updateSelect('assign-filter-class', '-- ทุกห้อง --');
+            updateSelect('mooc-filter-class', '-- ทุกห้อง --');
+            updateSelect('mooc-input-class', '-- เลือกห้องเรียน --');
+            updateSelect('grad-filter-class', '-- เลือกห้องเรียน --');
+            updateSelect('score-filter-class', '-- เลือกห้องเรียน --');
+            updateSelect('att-view-filter-class', '-- เลือกห้องเรียน --');
+            updateSelect('att-class-select', '-- เลือกห้องเรียน --');
+            updateSelect('rnd-class-select', '-- เลือกห้องเรียน --');
+        }
+
+        window.onload = function() {
+            const cached = localStorage.getItem('lms_data');
+            if (cached) {
+                appState = JSON.parse(cached);
+                if(!appState.assignments) appState.assignments = [];
+                if(!appState.exams) appState.exams = [];
+                if(!appState.grades) appState.grades = [];
+                if(!appState.messages) appState.messages = [];
+                if(!appState.randomQuestions) appState.randomQuestions = [];
+                applyTheme(appState.config.theme);
+                hideLoader();
+                checkLoginState();
+            }
+            if(typeof google !== 'undefined') {
+                google.script.run.withSuccessHandler(function(serverData) {
+                    if(serverData) {
+                        appState = serverData;
+                        if(!appState.assignments) appState.assignments = [];
+                        if(!appState.exams) appState.exams = [];
+                        if(!appState.grades) appState.grades = [];
+                        if(!appState.messages) appState.messages = [];
+                        if(!appState.randomQuestions) appState.randomQuestions = [];
+                        localStorage.setItem('lms_data', JSON.stringify(appState));
+                        applyTheme(appState.config.theme);
+                        hideLoader();
+                        checkLoginState();
+                    }
+                }).withFailureHandler(function(e){ 
+                    hideLoader(); 
+                    console.error(e);
+                    toast('ใช้งานโหมดออฟไลน์ (ดึงข้อมูลไม่สำเร็จ)', 'warning');
+                }).getInitialData();
+            } else {
+                setTimeout(hideLoader, 1000);
+                checkLoginState();
+            }
+            setTimeout(hideLoader, 8000); 
+            startDataPolling();
+        };
+
+        window.addEventListener('storage', (e) => {
+            if(e.key === 'lms_data' && e.newValue) { appState = JSON.parse(e.newValue); updateLiveUI(); }
+        });
+
+        function startDataPolling() {
+            if(pollingInterval) clearInterval(pollingInterval);
+            pollingInterval = setInterval(() => {
+                if(typeof google !== 'undefined') {
+                    google.script.run.withSuccessHandler(function(serverData) {
+                        if(serverData) { appState = serverData; localStorage.setItem('lms_data', JSON.stringify(appState)); updateLiveUI(); }
+                    }).getInitialData();
+                }
+            }, 10000);
+        }
+
+        function updateLiveUI() {
+            refreshAllDropdowns();
+            if(!document.getElementById('page-admin-menu').classList.contains('hidden')) {
+                renderAdminMessages(); 
+                if(activeChatStudentId && !document.getElementById('teacher-chat-modal').classList.contains('hidden')) { renderTeacherChatBox(); }
+            }
+            if(currentUser && !document.getElementById('page-student-dashboard').classList.contains('hidden')) {
+                if(!document.getElementById('std-tab-messages').classList.contains('hidden')) {
+                    let stateChanged = false;
+                    appState.messages.forEach(m => {
+                        if(m.studentId === currentUser.id && m.sender === 'teacher' && !m.read) { m.read = true; stateChanged = true; }
+                    });
+                    if(stateChanged) saveState();
+                    renderStudentMessages();
+                }
+            }
+        }
+
+        function fetchLatestData() {
+            if(typeof google === 'undefined') { toast('อัปเดตข้อมูลจำลองสำเร็จ', 'success'); return; }
+            toast('กำลังดึงข้อมูลล่าสุดจาก Sheets...', 'info');
+            document.getElementById('globalLoader').classList.remove('hidden');
+            google.script.run.withSuccessHandler(function(serverData) {
+                if(serverData) { appState = serverData; localStorage.setItem('lms_data', JSON.stringify(appState)); updateLiveUI(); hideLoader(); toast('อัปเดตข้อมูลจาก Google Sheet สำเร็จ', 'success'); }
+            }).withFailureHandler(function(error) { hideLoader(); toast('ดึงข้อมูลไม่สำเร็จ', 'error'); }).getInitialData();
+        }
+
+        function forceSync() {
+            if(typeof google === 'undefined') { toast('จำลองการซิงค์ข้อมูลเรียบร้อย', 'success'); return; }
+            toast('กำลังซิงค์ข้อมูล...', 'info');
+            google.script.run.withSuccessHandler(res => { if(res.success) toast('บันทึกข้อมูลเรียบร้อย', 'success'); }).syncData(appState);
+        }
+
+        function saveState() {
+            localStorage.setItem('lms_data', JSON.stringify(appState));
+            if(typeof google !== 'undefined') { google.script.run.syncData(appState); }
+        }
+
+        // --- THEME ---
+        function swapColorClass(colorName) { appState.config.theme = colorName; applyTheme(colorName); saveState(); }
+
+        function applyTheme(colorName) {
+            document.documentElement.setAttribute('data-theme', colorName || 'blue');
+            if(document.getElementById('cfg-school') && appState.config) {
+                document.getElementById('cfg-school').value = appState.config.schoolName;
+                document.getElementById('cfg-teacher').value = appState.config.teacherName;
+                document.getElementById('cfg-year').value = appState.config.academicYear;
+            }
+            if(document.getElementById('ui-school-name')) document.getElementById('ui-school-name').innerText = appState.config.schoolName || 'โรงเรียนของฉัน';
+            if(document.getElementById('admin-sys-school')) document.getElementById('admin-sys-school').innerText = appState.config.schoolName || 'โรงเรียนของฉัน';
+        }
+
+        // --- NAVIGATION ---
+        function showPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById('page-' + pageId).classList.remove('hidden');
+            if(pageId === 'student-login') renderLoginClassDropdown();
+        }
+
+        function checkLoginState() {
+            const savedUser = localStorage.getItem('lms_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('admin-gear-icon').classList.add('hidden');
+                loadStudentDashboard();
+                showPage('student-dashboard');
+            } else {
+                document.getElementById('admin-gear-icon').classList.remove('hidden');
+                showPage('student-login');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('lms_user');
+            currentUser = null;
+            document.getElementById('admin-gear-icon').classList.remove('hidden');
+            showPage('student-login');
+        }
+
+        function adminLogout() {
+            document.getElementById('admin-gear-icon').classList.remove('hidden'); 
+            showPage('student-login');
+        }
+
+        function renderLoginClassDropdown() { refreshAllDropdowns(); }
+
+        // --- STUDENT LOGIC ---
+        function handleStudentLogin(e) {
+            e.preventDefault();
+            const classId = document.getElementById('login-class').value;
+            const no = parseInt(document.getElementById('login-no').value);
+            const code = document.getElementById('login-code').value;
+            const student = appState.students.find(s => s.classId === classId && s.no === no && s.code === code);
+            if (student) {
+                currentUser = student;
+                localStorage.setItem('lms_user', JSON.stringify(student));
+                document.getElementById('admin-gear-icon').classList.add('hidden');
+                toast('เข้าสู่ระบบสำเร็จ');
+                loadStudentDashboard();
+                showPage('student-dashboard');
+            } else {
+                Swal.fire('ข้อผิดพลาด', 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบเลขที่และรหัสประจำตัว', 'error');
+            }
+        }
+
+        function loadStudentDashboard() {
+            if(!currentUser) return;
+            document.getElementById('admin-gear-icon').classList.add('hidden');
+            const cls = appState.classes.find(c => c.id === currentUser.classId);
+            document.getElementById('std-ui-no').innerText = currentUser.no;
+            document.getElementById('std-ui-name').innerText = currentUser.name;
+            document.getElementById('std-ui-class').innerText = cls ? cls.name : '';
+            document.getElementById('std-ui-code').innerText = currentUser.code;
+
+            let p=0, a=0, l=0, late=0, score=0;
+            const attListHtml = [];
+            appState.attendance.forEach(record => {
+                if(record.classId === currentUser.classId && record.records[currentUser.id]) {
+                    const status = record.records[currentUser.id];
+                    let badge = '';
+                    if(status === 'present') { p++; badge = '<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">มาเรียน</span>'; }
+                    else if(status === 'absent') { a++; badge = '<span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">ขาดเรียน</span>'; }
+                    else if(status === 'leave') { l++; badge = '<span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs font-bold">ลา/ธุระ</span>'; }
+                    else if(status === 'late') { late++; badge = '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">มาสาย</span>'; }
+                    attListHtml.push(`<tr class="border-b"><td class="p-3">${formatThaiDateOnly(record.date)}</td><td class="p-3 text-center">${badge}</td></tr>`);
+                }
+            });
+            document.getElementById('std-attendance-list').innerHTML = attListHtml.length ? attListHtml.join('') : '<tr><td colspan="2" class="p-4 text-center text-gray-400">ยังไม่มีข้อมูล</td></tr>';
+
+            let totalScore = 0;
+            let scoreListHtml = '';
+            
+            const attPoints = (p * 1) + (late * 0.5);
+            totalScore += attPoints;
+            if (attPoints > 0) {
+                scoreListHtml += `<div class="bg-green-50 border border-green-100 p-4 rounded-xl flex justify-between items-center shadow-sm"><div class="flex items-center gap-3"><div class="bg-green-200 text-green-700 w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0"><i class="fas fa-calendar-check"></i></div><div><h4 class="font-bold text-green-800 text-sm md:text-base">คะแนนการเข้าเรียน</h4><p class="text-xs text-green-600">มาเรียน (+1), มาสาย (+0.5)</p></div></div><div class="font-bold text-xl md:text-2xl text-green-600">+${attPoints}</div></div>`;
+            }
+
+            const myGrades = appState.grades.filter(g => g.studentId === currentUser.id);
+            myGrades.forEach(g => {
+                let title = "งานที่ตรวจแล้ว", icon = "fa-file-alt", colorClass = "text-primary-600", bgClass = "bg-blue-100";
+                if (g.type === 'assignment') {
+                    const asn = appState.assignments.find(a => a.id === g.assignmentId);
+                    title = asn ? asn.title : "ใบงานที่ส่ง";
+                } else if (g.type === 'randomizer') {
+                    title = "ตอบคำถาม (สุ่มเลขที่)"; icon = "fa-dice";
+                    colorClass = g.score >= 0 ? "text-purple-600" : "text-red-600";
+                    bgClass = g.score >= 0 ? "bg-purple-100" : "bg-red-100";
+                }
+                totalScore += parseFloat(g.score);
+                scoreListHtml += `<div class="bg-white border p-4 rounded-xl flex justify-between items-center shadow-sm"><div class="flex items-center gap-3"><div class="${bgClass} ${colorClass} w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0"><i class="fas ${icon}"></i></div><div><h4 class="font-bold text-gray-800 text-sm md:text-base">${title}</h4><p class="text-xs text-gray-500">วันที่: ${formatThaiDateOnly(g.date)}</p></div></div><div class="font-bold text-xl md:text-2xl ${colorClass}">${g.score >= 0 ? '+' : ''}${g.score}</div></div>`;
+            });
+            document.getElementById('std-score-list').innerHTML = scoreListHtml || '<div class="text-center text-gray-500 py-8">ยังไม่มีคะแนนสะสม</div>';
+
+            document.getElementById('std-stat-present').innerText = p + late;
+            document.getElementById('std-stat-absent').innerText = a;
+            document.getElementById('std-stat-leave').innerText = l;
+            document.getElementById('std-stat-score').innerText = totalScore;
+
+            const stdAssignments = (appState.assignments || []).filter(a => a.classId === currentUser.classId);
+            let assignHtml = '';
+            stdAssignments.forEach(a => {
+                const grade = appState.grades.find(g => g.studentId === currentUser.id && g.assignmentId === a.id);
+                let scoreDisplay = grade ? `<div class="mt-2 text-primary-600 font-bold text-lg">ได้คะแนน ${grade.score} / ${a.maxScore}</div>` : `<div class="mt-2 text-orange-500 font-bold text-sm">รอส่งงาน/รอตรวจ (คะแนนเต็ม ${a.maxScore})</div>`;
+                let remarkBtn = (grade && grade.remark) ? `<button onclick="showRemarkModal('${grade.remark.replace(/'/g, "\\'")}')" class="text-xs text-blue-600 hover:text-blue-800 bg-blue-50 px-3 py-1.5 rounded-lg mt-2 flex items-center gap-1 transition w-max border border-blue-100 shadow-sm"><i class="fas fa-comment-dots"></i> ดูหมายเหตุจากครู</button>` : '';
+                assignHtml += `<div class="bg-white border rounded-xl p-4 shadow-sm text-left"><h4 class="font-bold text-gray-800 text-base md:text-lg">${a.title}</h4><p class="text-xs text-gray-500"><i class="fas fa-clock mr-1"></i> กำหนดส่ง: ${formatThaiDateOnly(a.dueDate)}</p>${scoreDisplay}${remarkBtn}</div>`;
+            });
+            document.getElementById('std-assignment-list').innerHTML = assignHtml || '<div class="text-gray-500 text-center py-4 text-sm">ไม่มีงานที่มอบหมาย</div>';
+
+            const stdExams = (appState.exams || []).filter(e => e.classId === currentUser.classId);
+            let examHtml = '';
+            stdExams.forEach(e => {
+                examHtml += `<div class="bg-white border rounded-xl p-4 shadow-sm text-left flex flex-col md:flex-row justify-between items-start md:items-center gap-4"><div><h4 class="font-bold text-gray-800">${e.title}</h4><p class="text-xs text-gray-500"><i class="fas fa-list-ol mr-1"></i> ข้อสอบ ${e.questions ? e.questions.length : 0} ข้อ</p></div><button class="w-full md:w-auto bg-primary-100 text-primary-700 px-4 py-2 rounded-lg font-bold hover:bg-primary-200 text-sm">เข้าเรียน / ทำข้อสอบ</button></div>`;
+            });
+            document.getElementById('std-exam-list').innerHTML = examHtml || '<div class="text-gray-500 text-center py-4 text-sm">ยังไม่มีบทเรียน</div>';
+
+            switchStdTab('attendance');
+            renderStudentMessages();
+        }
+
+        function switchStdTab(tabName) {
+            document.querySelectorAll('.std-tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('std-tab-' + tabName).classList.remove('hidden');
+            ['attendance', 'scores', 'assignments', 'exams', 'messages'].forEach(t => {
+                const btn = document.getElementById('std-tab-btn-' + t);
+                if(t === tabName) { btn.className = "px-4 md:px-6 py-3 font-medium text-primary-600 border-b-2 border-primary-600 whitespace-nowrap text-sm md:text-base transition-colors"; } 
+                else { btn.className = "px-4 md:px-6 py-3 font-medium text-gray-500 hover:text-primary-600 whitespace-nowrap text-sm md:text-base transition-colors"; }
+            });
+            if (tabName === 'messages' && currentUser) {
+                let stateChanged = false;
+                appState.messages.forEach(m => {
+                    if (m.studentId === currentUser.id && m.sender === 'teacher' && !m.read) { m.read = true; stateChanged = true; }
+                });
+                if (stateChanged) { saveState(); renderStudentMessages(); }
+            }
+        }
+
+        function sendStudentMessage() {
+            const input = document.getElementById('std-msg-input');
+            const txt = input.value.trim();
+            if(!txt) return;
+            appState.messages.push({ id: 'msg_' + Date.now(), studentId: currentUser.id, text: txt, sender: 'student', time: getThaiDateTimeStr(), read: false });
+            input.value = ''; saveState(); renderStudentMessages();
+        }
+
+        function renderStudentMessages() {
+            if(!currentUser) return;
+            const box = document.getElementById('std-message-box');
+            let html = '';
+            const myMsgs = appState.messages.filter(m => m.studentId === currentUser.id);
+            myMsgs.forEach(m => {
+                if(m.sender === 'student') html += `<div class="flex justify-end w-full items-center group"><button onclick="deleteStudentSideMessage('${m.id}')" class="text-gray-300 hover:text-red-500 mr-2 p-1 rounded-full transition"><i class="fas fa-trash text-xs"></i></button><div class="bg-primary-500 text-white rounded-xl rounded-tr-none px-4 py-2 max-w-[80%] shadow"><p class="text-sm">${m.text}</p><span class="block text-right text-[10px] text-primary-100 mt-1">${formatChatTime(m.time)}</span></div></div>`;
+                else html += `<div class="flex justify-start w-full items-center group"><div class="bg-white border rounded-xl rounded-tl-none px-4 py-2 max-w-[80%] shadow-sm"><p class="text-sm text-gray-800">${m.text}</p><span class="block text-[10px] text-gray-400 mt-1">ครู • ${formatChatTime(m.time)}</span></div></div>`;
+            });
+            box.innerHTML = html || '<div class="text-center text-gray-400 mt-10 text-sm">ยังไม่มีข้อความ</div>';
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function deleteStudentSideMessage(msgId) {
+            appState.messages = appState.messages.filter(m => m.id !== msgId);
+            saveState(); renderStudentMessages();
+        }
+
+        // --- ADMIN AUTH ---
+        function openAdminLogin() { document.getElementById('admin-login-modal').classList.remove('hidden'); }
+        function closeAdminLogin() { document.getElementById('admin-login-modal').classList.add('hidden'); }
+        function toggleAdminPassword() {
+            const input = document.getElementById('admin-password'), eye = document.getElementById('admin-pwd-eye');
+            if(input.type === 'password') { input.type = 'text'; eye.classList.replace('fa-eye', 'fa-eye-slash'); }
+            else { input.type = 'password'; eye.classList.replace('fa-eye-slash', 'fa-eye'); }
+        }
+        function verifyAdminLogin() {
+            if(document.getElementById('admin-password').value === 'matdavit') {
+                closeAdminLogin(); document.getElementById('admin-password').value = ''; document.getElementById('admin-gear-icon').classList.add('hidden'); showPage('admin-menu');
+            } else { Swal.fire('รหัสผ่านผิด', 'กรุณาลองใหม่อีกครั้ง', 'error'); }
+        }
+
+        function showAdminApp(app) {
+            document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById('app-' + app).classList.remove('hidden');
+            
+            refreshAllDropdowns();
+
+            if(app === 'dashboard') { 
+                showAdminPanel('classes'); 
+            } 
+            else if(app === 'attendance') { 
+                document.getElementById('att-setup').classList.remove('hidden'); 
+                document.getElementById('att-kiosk').classList.add('hidden'); 
+                document.getElementById('att-teacher-view').classList.add('hidden'); 
+                document.getElementById('att-current-date-display').innerText = formatThaiDateOnly(new Date());
+                checkAttendanceStatus();
+            } 
+            else if (app === 'randomizer') { 
+                const topicSelect = document.getElementById('rnd-topic-select');
+                const existingTopics = [...new Set((appState.randomQuestions || []).map(q => q.topic))];
+                const prevTopic = topicSelect.value;
+                topicSelect.innerHTML = '<option value="">-- ไม่ใช้คำถาม (สุ่มแค่คน) --</option>';
+                existingTopics.forEach(t => { topicSelect.innerHTML += `<option value="${t}">${t}</option>`; });
+                if (existingTopics.includes(prevTopic)) topicSelect.value = prevTopic;
+                
+                document.getElementById('rnd-setup').classList.remove('hidden'); 
+                document.getElementById('rnd-play').classList.add('hidden'); 
+            }
+        }
+
+        // --- ADMIN PANELS ---
+        function showAdminPanel(panelId) {
+            document.querySelectorAll('.admin-panel').forEach(el => el.classList.add('hidden'));
+            const panel = document.getElementById('panel-' + panelId);
+            if (panel) panel.classList.remove('hidden');
+            
+            document.querySelectorAll('.admin-nav-link').forEach(el => {
+                el.classList.remove('bg-primary-50', 'text-primary-600', 'border-l-4', 'border-primary-600');
+                if(el.dataset.panel === panelId) el.classList.add('bg-primary-50', 'text-primary-600', 'border-l-4', 'border-primary-600');
+            });
+
+            refreshAllDropdowns();
+
+            if(panelId === 'setting') { 
+                document.getElementById('cfg-school').value = appState.config.schoolName; 
+                document.getElementById('cfg-teacher').value = appState.config.teacherName; 
+                document.getElementById('cfg-year').value = appState.config.academicYear; 
+            } 
+            else if (panelId === 'classes') renderClasses(); 
+            else if (panelId === 'students') renderStudentTable(); 
+            else if (panelId === 'random-questions') renderRandomQuestions(); 
+            else if (panelId === 'assignments') renderAssignments(); 
+            else if (panelId === 'exams') renderExams(); 
+            else if (panelId === 'grading') { populateGradingAssignments(); } 
+            else if (panelId === 'scores') { renderScoresOverview(); } 
+            else if (panelId === 'attendance-view') { 
+                if(!document.getElementById('att-view-filter-date').value) {
+                    document.getElementById('att-view-filter-date').value = new Date().toISOString().split('T')[0];
+                }
+                renderAttendanceView(); 
+            } 
+            else if (panelId === 'messages') renderAdminMessages();
+        }
+
+        // --- ATTENDANCE SYSTEM ---
+        let attCurrentClass = null, attStudents = [], attIndex = 0, attRecord = {}, kioskInterval = null, isKioskExpanded = false;
+
+        document.querySelectorAll('input[name="att-mode"]').forEach(r => { r.addEventListener('change', (e) => { document.getElementById('att-timer-setting').classList.toggle('hidden', e.target.value !== 'student'); }); });
+        
+        function checkAttendanceStatus() {
+            const classId = document.getElementById('att-class-select').value, msgEl = document.getElementById('att-status-msg'), dateStr = new Date().toISOString().split('T')[0];
+            if(!classId) { msgEl.innerHTML = ''; return; }
+            const existing = appState.attendance.find(a => a.date === formatThaiDateOnly(dateStr));
+            if (existing && existing.classId === classId) {
+                msgEl.innerHTML = '<i class="fas fa-check-circle"></i> วันนี้เช็คชื่อแล้ว (ข้อมูลใหม่จะทับของเดิม)'; msgEl.className = 'text-sm mt-2 font-bold text-green-600 bg-green-50 p-2 rounded text-center';
+            } else {
+                msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> วันนี้ยังไม่ได้เช็คชื่อ'; msgEl.className = 'text-sm mt-2 font-bold text-gray-500 bg-gray-100 p-2 rounded text-center';
+            }
+        }
+
+        function startAttendance() {
+            const classId = document.getElementById('att-class-select').value, mode = document.querySelector('input[name="att-mode"]:checked').value;
+            if(!classId) return toast('กรุณาเลือกห้องเรียน', 'warning');
+            attCurrentClass = classId; attStudents = appState.students.filter(s => s.classId === classId).sort((a,b)=>a.no - b.no); attRecord = {};
+            if(attStudents.length === 0) return Swal.fire('ไม่พบนักเรียน', 'กรุณาเพิ่มนักเรียนในห้องนี้ก่อน', 'warning');
+            document.getElementById('att-setup').classList.add('hidden');
+            if(mode === 'student') startKioskMode(); else startTeacherMode();
+        }
+
+        function startKioskMode() {
+            isKioskExpanded = false; document.getElementById('att-kiosk').classList.remove('hidden'); 
+            const wrapper = document.getElementById('kiosk-controls-wrapper'), expandBtn = document.getElementById('kiosk-expand-btn');
+            wrapper.classList.add('rounded-xl', 'mb-6'); wrapper.classList.remove('fixed', 'inset-0', 'z-50', 'bg-gray-900', 'p-8', 'overflow-y-auto');
+            document.getElementById('kiosk-header').classList.remove('hidden'); document.getElementById('kiosk-results-wrapper').classList.remove('hidden'); document.getElementById('kiosk-footer').classList.remove('hidden');
+            expandBtn.innerHTML = '<i class="fas fa-expand-arrows-alt mr-1"></i> <span class="hidden md:inline">ขยายเต็มจอ</span>'; expandBtn.classList.replace('text-white', 'text-gray-400'); expandBtn.classList.replace('bg-red-600', 'bg-gray-700'); expandBtn.classList.replace('hover:bg-red-700', 'hover:bg-gray-600');
+            renderKiosk();
+            let minutes = parseInt(document.getElementById('att-minutes').value) || 5; let timeRemaining = minutes * 60;
+            clearInterval(kioskInterval);
+            kioskInterval = setInterval(() => {
+                timeRemaining--; let m = Math.floor(timeRemaining / 60).toString().padStart(2, '0'), s = (timeRemaining % 60).toString().padStart(2, '0');
+                document.getElementById('kiosk-timer').innerText = `${m}:${s}`;
+                if(timeRemaining <= 0) { clearInterval(kioskInterval); document.getElementById('kiosk-timer').innerText = "หมดเวลา (มาสาย)"; }
+            }, 1000);
+        }
+
+        function toggleKioskFullscreen() {
+            isKioskExpanded = !isKioskExpanded; const wrapper = document.getElementById('kiosk-controls-wrapper'), expandBtn = document.getElementById('kiosk-expand-btn');
+            if(isKioskExpanded) {
+                wrapper.classList.remove('rounded-xl', 'mb-6'); wrapper.classList.add('fixed', 'inset-0', 'z-50', 'bg-gray-900', 'p-8', 'overflow-y-auto');
+                document.getElementById('kiosk-header').classList.add('hidden'); document.getElementById('kiosk-results-wrapper').classList.add('hidden'); document.getElementById('kiosk-footer').classList.add('hidden');
+                expandBtn.innerHTML = '<i class="fas fa-compress-arrows-alt mr-1"></i> <span class="hidden md:inline">ย่อหน้าต่าง</span>'; expandBtn.classList.replace('text-gray-400', 'text-white'); expandBtn.classList.replace('bg-gray-700', 'bg-red-600'); expandBtn.classList.replace('hover:bg-gray-600', 'hover:bg-red-700');
+            } else {
+                wrapper.classList.add('rounded-xl', 'mb-6'); wrapper.classList.remove('fixed', 'inset-0', 'z-50', 'bg-gray-900', 'p-8', 'overflow-y-auto');
+                document.getElementById('kiosk-header').classList.remove('hidden'); document.getElementById('kiosk-results-wrapper').classList.remove('hidden'); document.getElementById('kiosk-footer').classList.remove('hidden');
+                expandBtn.innerHTML = '<i class="fas fa-expand-arrows-alt mr-1"></i> <span class="hidden md:inline">ขยายเต็มจอ</span>'; expandBtn.classList.replace('text-white', 'text-gray-400'); expandBtn.classList.replace('bg-red-600', 'bg-gray-700'); expandBtn.classList.replace('hover:bg-red-700', 'hover:bg-gray-600');
+            }
+            renderKiosk(); 
+        }
+
+        function renderKiosk() {
+            const uncheckDiv = document.getElementById('kiosk-unchecked'), presentDiv = document.getElementById('kiosk-present'), otherDiv = document.getElementById('kiosk-other'); 
+            uncheckDiv.innerHTML = ''; presentDiv.innerHTML = ''; otherDiv.innerHTML = '';
+            const btnSizeClass = isKioskExpanded ? 'w-20 h-20 md:w-24 md:h-24 text-3xl md:text-4xl m-1 md:m-2' : 'w-14 h-14 md:w-16 md:h-16 text-xl md:text-2xl'; const smallBtnSizeClass = 'w-12 h-12 text-sm'; 
+            attStudents.forEach(s => {
+                const status = attRecord[s.id];
+                if(!status) { 
+                    const btn = document.createElement('button'); btn.innerText = s.no; btn.className = `rounded-2xl font-bold flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shadow-lg shrink-0 bg-gray-700 text-white hover:bg-blue-500 border-2 border-gray-600 hover:border-blue-400 ${btnSizeClass}`; btn.onclick = () => kioskStudentCheck(s.id); uncheckDiv.appendChild(btn); 
+                } else {
+                    const wrapper = document.createElement('div'); wrapper.className = 'relative shrink-0 m-1 group'; 
+                    const numBox = document.createElement('div'); numBox.innerText = s.no;
+                    const undoBtn = document.createElement('button'); undoBtn.innerHTML = '<i class="fas fa-undo text-xs"></i>'; undoBtn.className = 'absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center shadow hover:bg-red-600 active:scale-90 transition-transform z-10'; undoBtn.onclick = (e) => { e.stopPropagation(); undoKioskCheck(s.id); };
+                    if(status === 'present' || status === 'late') { numBox.className = `rounded-xl font-bold flex items-center justify-center transition-all shadow bg-green-600 text-white ${smallBtnSizeClass}`; wrapper.appendChild(numBox); wrapper.appendChild(undoBtn); presentDiv.appendChild(wrapper); } 
+                    else { numBox.className = `rounded-xl font-bold flex items-center justify-center transition-all shadow bg-yellow-600 text-white ${smallBtnSizeClass}`; wrapper.appendChild(numBox); wrapper.appendChild(undoBtn); otherDiv.appendChild(wrapper); }
+                }
+            });
+        }
+
+        function undoKioskCheck(stdId) { delete attRecord[stdId]; renderKiosk(); }
+        function kioskStudentCheck(stdId) {
+            const timerText = document.getElementById('kiosk-timer').innerText, isLate = timerText.includes("หมดเวลา"), actionInput = document.querySelector('input[name="kiosk-action"]:checked'), action = actionInput ? actionInput.value : 'present';
+            if (action === 'leave') { attRecord[stdId] = 'leave'; } else { attRecord[stdId] = isLate ? 'late' : 'present'; }
+            renderKiosk();
+        }
+
+        function finishKioskAttendance() { clearInterval(kioskInterval); if(isKioskExpanded) toggleKioskFullscreen(); attStudents.forEach(s => { if(!attRecord[s.id]) attRecord[s.id] = 'absent'; }); saveAttendanceRecord(); }
+
+        function startTeacherMode() { document.getElementById('att-teacher-view').classList.remove('hidden'); attIndex = 0; showTeacherAttNext(); }
+        function showTeacherAttNext() {
+            while(attIndex < attStudents.length && attRecord[attStudents[attIndex].id]) attIndex++;
+            if(attIndex >= attStudents.length) { const skipped = attStudents.filter(s => !attRecord[s.id]); if(skipped.length > 0) Swal.fire({ title: 'เรียกซ้ำคนโดนข้าม', text: `มี ${skipped.length} คนที่ถูกข้ามไป`, icon: 'info', confirmButtonText: 'ตกลง' }).then(() => { attIndex = 0; showTeacherNextSkipped(); }); else saveAttendanceRecord(); return; }
+            const s = attStudents[attIndex]; document.getElementById('tch-att-no').innerText = s.no; document.getElementById('tch-att-name').innerText = s.name; document.getElementById('tch-att-code').innerText = 'รหัส: ' + s.code;
+        }
+        function showTeacherNextSkipped() {
+            let found = false; for(let i=attIndex; i<attStudents.length; i++) { if(!attRecord[attStudents[i].id]) { attIndex = i; found = true; break; } }
+            if(!found) return saveAttendanceRecord();
+            const s = attStudents[attIndex]; document.getElementById('tch-att-no').innerText = s.no; document.getElementById('tch-att-name').innerText = s.name; document.getElementById('tch-att-code').innerText = 'รหัส: ' + s.code;
+        }
+        function recordTeacherAtt(status) {
+            const s = attStudents[attIndex]; if(status !== 'skip') { if(status === 'present' && document.getElementById('tch-att-code').innerText.includes('สาย')) attRecord[s.id] = 'late'; else attRecord[s.id] = status; }
+            attIndex++; showTeacherAttNext();
+        }
+        function saveAttendanceRecord() {
+            const dateStr = formatThaiDateOnly(new Date().toISOString().split('T')[0]);
+            appState.attendance = appState.attendance.filter(a => !(a.date === dateStr && a.classId === attCurrentClass));
+            appState.attendance.push({ id: Date.now().toString(), date: dateStr, classId: attCurrentClass, records: attRecord });
+            saveState(); 
+            let p = 0, a = 0, l = 0, late = 0; attStudents.forEach(s => { const st = attRecord[s.id]; if (st === 'present') p++; else if (st === 'absent') a++; else if (st === 'leave') l++; else if (st === 'late') late++; });
+            const total = p + a + l + late;
+            Swal.fire({ title: 'บันทึกสำเร็จ!', html: `<div class="text-left mt-4 bg-gray-50 p-4 rounded-xl border border-gray-200"><h4 class="font-bold text-center mb-4 text-gray-800"><i class="fas fa-chart-pie text-blue-500"></i> สรุปการมาเรียนวันนี้</h4><div class="space-y-2 text-lg"><p class="flex justify-between text-green-600 font-bold border-b pb-1"><span>มาเรียน:</span> <span>${p} คน</span></p><p class="flex justify-between text-orange-500 font-bold border-b pb-1"><span>มาสาย:</span> <span>${late} คน</span></p><p class="flex justify-between text-yellow-600 font-bold border-b pb-1"><span>ลา/ธุระ:</span> <span>${l} คน</span></p><p class="flex justify-between text-red-600 font-bold border-b pb-1"><span>ขาดเรียน:</span> <span>${a} คน</span></p></div><div class="mt-4 pt-3 border-t-2 border-gray-300 text-center font-bold text-xl text-gray-700">รวมทั้งหมด ${total} คน</div></div>`, icon: 'success', confirmButtonText: 'ปิดหน้าต่าง / กลับเมนูหลัก', confirmButtonColor: '#3b82f6', allowOutsideClick: false }).then(() => { showPage('admin-menu'); });
+        }
+
+        // --- 8. RANDOMIZER SYSTEM ---
+        let rndStudents = [];
+        let rndAvailable = [];
+        let rndCurrent = null;
+        let rndTimerInterval = null;
+        let rndOriginalQuestions = [];
+        let rndAvailableQuestions = [];
+        let rndCurrentAnswer = "";
+
+        function startRandomizer() {
+            const classId = document.getElementById('rnd-class-select').value;
+            const dateStr = formatThaiDateOnly(new Date().toISOString().split('T')[0]);
+            const topic = document.getElementById('rnd-topic-select').value;
+
+            const attToday = appState.attendance.find(a => a.date === dateStr && a.classId === classId);
+            if(!attToday) return Swal.fire('ยังไม่ได้เช็คชื่อ', 'กรุณาเช็คชื่อห้องนี้ก่อนเริ่มระบบสุ่ม', 'warning');
+            
+            rndStudents = appState.students.filter(s => s.classId === classId && (attToday.records[s.id] === 'present' || attToday.records[s.id] === 'late'));
+            if(rndStudents.length === 0) return Swal.fire('ไม่พบนักเรียน', 'ไม่มีนักเรียนมาเรียนในวันนี้เลย', 'error');
+            
+            rndAvailable = [...rndStudents]; 
+
+            if (topic) { 
+                rndOriginalQuestions = (appState.randomQuestions || []).filter(q => q.topic === topic); 
+                rndAvailableQuestions = [...rndOriginalQuestions]; 
+            } else { 
+                rndOriginalQuestions = []; 
+                rndAvailableQuestions = []; 
+            }
+
+            document.getElementById('rnd-present-count').innerText = rndStudents.length;
+            document.getElementById('rnd-setup').classList.add('hidden'); 
+            document.getElementById('rnd-play').classList.remove('hidden'); 
+            resetRndUI();
+        }
+        
+        function resetRndUI() {
+            const elDisplay = document.getElementById('rnd-display');
+            if (elDisplay) elDisplay.innerText = '??'; 
+            
+            const elName = document.getElementById('rnd-name-display');
+            if (elName) elName.innerText = 'พร้อมสุ่ม...'; 
+            
+            const elQuestion = document.getElementById('rnd-question-display');
+            if (elQuestion) { elQuestion.innerText = ''; elQuestion.classList.add('hidden'); } 
+            
+            const elControls = document.getElementById('rnd-controls');
+            if (elControls) elControls.classList.remove('hidden'); 
+            
+            const elScoring = document.getElementById('rnd-scoring');
+            if (elScoring) elScoring.classList.add('hidden'); 
+            
+            const elPreScore = document.getElementById('rnd-pre-score-controls');
+            if (elPreScore) elPreScore.classList.remove('hidden'); 
+            
+            const elActualScore = document.getElementById('rnd-actual-scoring');
+            if (elActualScore) elActualScore.classList.add('hidden'); 
+            
+            const elTimerSvg = document.getElementById('rnd-timer-svg');
+            if (elTimerSvg) elTimerSvg.classList.add('hidden'); 
+            
+            clearInterval(rndTimerInterval);
+            rndCurrentAnswer = ""; 
+        }
+        
+        function rollRandom() {
+            if(rndAvailable.length === 0) { rndAvailable = [...rndStudents]; toast('รีเซ็ตรอบการสุ่มใหม่', 'info'); }
+            document.getElementById('rnd-controls').classList.add('hidden');
+            const display = document.getElementById('rnd-display'), nameDisp = document.getElementById('rnd-name-display'), qDisp = document.getElementById('rnd-question-display'); qDisp.classList.add('hidden'); 
+            let ticks = 0; const maxTicks = 20;
+            const rollInterval = setInterval(() => {
+                const tempStd = rndAvailable[Math.floor(Math.random() * rndAvailable.length)];
+                display.innerText = tempStd.no; display.classList.add('scale-110'); setTimeout(()=> display.classList.remove('scale-110'), 50);
+                ticks++;
+                if(ticks >= maxTicks) {
+                    clearInterval(rollInterval);
+                    const pickIndex = Math.floor(Math.random() * rndAvailable.length); rndCurrent = rndAvailable.splice(pickIndex, 1)[0];
+                    display.innerText = rndCurrent.no; nameDisp.innerText = rndCurrent.name; display.classList.add('text-white', 'scale-125');
+                    let pickedQuestionText = "";
+                    if (rndOriginalQuestions.length > 0) { 
+                        if (rndAvailableQuestions.length === 0) { 
+                            rndAvailableQuestions = [...rndOriginalQuestions]; toast('สุ่มคำถามครบแล้ว ระบบดึงคำถามเดิมมาใช้ใหม่', 'info'); 
+                        } 
+                        const qIndex = Math.floor(Math.random() * rndAvailableQuestions.length); 
+                        const q = rndAvailableQuestions.splice(qIndex, 1)[0]; 
+                        pickedQuestionText = q.question; 
+                        rndCurrentAnswer = q.answer || ""; 
+                    }
+                    setTimeout(() => { 
+                        display.classList.remove('text-white', 'scale-125'); 
+                        if (pickedQuestionText) { qDisp.innerText = "คำถาม: " + pickedQuestionText; qDisp.classList.remove('hidden'); } 
+                        document.getElementById('rnd-scoring').classList.remove('hidden'); document.getElementById('rnd-pre-score-controls').classList.remove('hidden'); document.getElementById('rnd-actual-scoring').classList.add('hidden'); 
+                    }, 1000);
+                }
+            }, 100);
+        }
+        
+        function skipRandom() { if(rndCurrent) { rndAvailable.push(rndCurrent); rndCurrent = null; toast('ข้ามผู้เรียน', 'info'); } resetRndUI(); }
+        
+        function playTimeUpSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)(), oscillator = audioCtx.createOscillator(), gainNode = audioCtx.createGain();
+                oscillator.type = 'square'; oscillator.frequency.setValueAtTime(400, audioCtx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.5); 
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+                oscillator.connect(gainNode); gainNode.connect(audioCtx.destination); oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.5);
+            } catch(e) { console.log('Audio not supported or blocked'); }
+        }
+
+        function startRndTimer() {
+            document.getElementById('rnd-pre-score-controls').classList.add('hidden'); document.getElementById('rnd-actual-scoring').classList.remove('hidden');
+            const svg = document.getElementById('rnd-timer-svg'), circle = document.getElementById('rnd-timer-circle');
+            svg.classList.remove('hidden'); circle.style.strokeDashoffset = '0'; circle.classList.remove('text-red-500', 'text-yellow-500'); circle.classList.add('text-green-500');
+            let t = 10; const timerEl = document.getElementById('rnd-timer'); timerEl.innerText = t;
+            rndTimerInterval = setInterval(() => { 
+                t--; timerEl.innerText = t; 
+                const maxOffset = 754, offset = maxOffset - (t / 10) * maxOffset; circle.style.strokeDashoffset = offset;
+                if (t <= 5 && t > 3) { circle.classList.replace('text-green-500', 'text-yellow-500'); } else if (t <= 3) { circle.classList.replace('text-yellow-500', 'text-red-500'); circle.classList.replace('text-green-500', 'text-red-500'); }
+                if(t <= 0) { 
+                    clearInterval(rndTimerInterval); 
+                    playTimeUpSound(); 
+                    
+                    Swal.fire({ 
+                        title: 'หมดเวลา!', 
+                        text: 'หมดเวลาในการตอบคำถามแล้ว', 
+                        icon: 'warning', 
+                        showCloseButton: true, 
+                        showCancelButton: rndCurrentAnswer ? true : false,
+                        confirmButtonText: rndCurrentAnswer ? 'ดูเฉลย' : 'ตกลง',
+                        cancelButtonText: 'ปิด',
+                        confirmButtonColor: rndCurrentAnswer ? '#3b82f6' : '#22c55e',
+                        customClass: { popup: 'rounded-2xl' } 
+                    }).then((result) => {
+                        if (result.isConfirmed && rndCurrentAnswer) {
+                            Swal.fire({
+                                title: 'เฉลยคำตอบ',
+                                text: rndCurrentAnswer,
+                                icon: 'info',
+                                confirmButtonText: 'รับทราบ',
+                                customClass: { popup: 'rounded-2xl' }
+                            });
+                        }
+                    }); 
+                } 
+            }, 1000);
+        }
+        
+        function giveScore(points) {
+            Swal.close(); // ปิดหน้าต่างแจ้งเตือนที่อาจจะค้างอยู่
+            try {
+                if(points !== 0 && rndCurrent) {
+                    if (!appState.grades) appState.grades = [];
+                    appState.grades.push({ 
+                        id: 'grd_' + Date.now(), 
+                        studentId: rndCurrent.id, 
+                        assignmentId: 'randomizer', 
+                        type: 'randomizer', 
+                        score: parseFloat(points), 
+                        date: formatThaiDateOnly(new Date().toISOString().split('T')[0]),
+                        remark: ''
+                    });
+                    saveState(); 
+                    toast(`ให้ ${points} คะแนน เรียบร้อย`); 
+                } else if (points === 0) {
+                    toast(`ไม่ได้คะแนนในรอบนี้`, 'info');
+                }
+            } catch (error) {
+                console.error(error);
+            }
+            rndCurrent = null; // เคลียร์นักเรียนที่สุ่มมาแล้ว
+            resetRndUI(); // รีเซ็ตหน้ากลับไปเป็นปุ่มสุ่มเลย
+        }
+
+        // --- CRUD PANELS ---
+        function renderClasses() {
+            const container = document.getElementById('class-list-container'); container.innerHTML = ''; const dayNames = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+            appState.classes.forEach(c => {
+                const stdCount = appState.students.filter(s => s.classId === c.id).length;
+                let daysHtml = c.teachingDays && c.teachingDays.length > 0 ? `<p class="text-sm text-blue-600 mb-2"><i class="fas fa-calendar-day mr-1"></i> สอนวัน: ${c.teachingDays.map(d => dayNames[d]).join(', ')}</p>` : `<p class="text-sm text-gray-400 mb-2"><i class="fas fa-calendar-day mr-1"></i> ไม่ได้ระบุวันสอน</p>`;
+                let subjHtml = c.subjectCode || c.subjectName ? `<p class="text-sm text-gray-700 mb-1"><i class="fas fa-book mr-1"></i> <b>${c.subjectCode || ''}</b> ${c.subjectName || ''}</p>` : '';
+                container.innerHTML += `<div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-primary-500 relative flex flex-col justify-between"><div><h3 class="text-lg md:text-xl font-bold mb-2 pr-12">${c.name}</h3>${subjHtml}${daysHtml}<p class="text-gray-500 mb-4"><i class="fas fa-users mr-2"></i> ${stdCount} คน</p></div><div class="absolute top-4 right-4 flex gap-2"><button onclick="editClassModal('${c.id}')" class="text-blue-500 bg-blue-50 hover:bg-blue-100 w-8 h-8 rounded-full shadow-sm transition flex items-center justify-center"><i class="fas fa-edit"></i></button><button onclick="deleteClass('${c.id}')" class="text-red-500 bg-red-50 hover:bg-red-100 w-8 h-8 rounded-full shadow-sm transition flex items-center justify-center"><i class="fas fa-trash"></i></button></div></div>`;
+            });
+        }
+
+        async function addClassModal() {
+            const daysOptions = [ {val: 1, label: 'จันทร์'}, {val: 2, label: 'อังคาร'}, {val: 3, label: 'พุธ'}, {val: 4, label: 'พฤหัสบดี'}, {val: 5, label: 'ศุกร์'}, {val: 6, label: 'เสาร์'}, {val: 0, label: 'อาทิตย์'} ];
+            const checkboxesHtml = daysOptions.map(d => `<label class="flex items-center gap-2"><input type="checkbox" class="swal-class-day" value="${d.val}"> ${d.label}</label>`).join('');
+            const { value: formValues } = await Swal.fire({
+                title: 'เพิ่มห้องเรียน', html: `<div class="text-left space-y-4"><div><label class="block text-sm font-medium mb-1">ชื่อห้องเรียน <span class="text-red-500">*</span></label><input id="swal-class-name" class="w-full border rounded p-2 focus:ring-2 focus:ring-primary-500 outline-none" placeholder="เช่น ม.1/1"></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-sm font-medium mb-1">รหัสวิชา</label><input id="swal-subj-code" class="w-full border rounded p-2 focus:ring-2 focus:ring-primary-500 outline-none" placeholder="เช่น ว21101"></div><div><label class="block text-sm font-medium mb-1">ชื่อวิชา</label><input id="swal-subj-name" class="w-full border rounded p-2 focus:ring-2 focus:ring-primary-500 outline-none" placeholder="เช่น วิทยาศาสตร์"></div></div><div><label class="block text-sm font-medium mb-2">วันที่สอน (สำหรับการเช็คชื่อ)</label><div class="grid grid-cols-2 gap-2 text-sm">${checkboxesHtml}</div></div></div>`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    const name = document.getElementById('swal-class-name').value;
+                    if (!name) Swal.showValidationMessage('กรุณากรอกชื่อห้องเรียน'); return { name, subjectCode: document.getElementById('swal-subj-code').value, subjectName: document.getElementById('swal-subj-name').value, days: Array.from(document.querySelectorAll('.swal-class-day:checked')).map(cb => parseInt(cb.value)) };
+                }
+            });
+            if (formValues && formValues.name) { appState.classes.push({ id: 'c_' + Date.now(), name: formValues.name, subjectCode: formValues.subjectCode, subjectName: formValues.subjectName, teachingDays: formValues.days }); saveState(); renderClasses(); refreshAllDropdowns(); toast('เพิ่มห้องเรียนเรียบร้อย'); }
+        }
+
+        async function editClassModal(id) {
+            const cls = appState.classes.find(c => c.id === id); if(!cls) return;
+            const daysOptions = [ {val: 1, label: 'จันทร์'}, {val: 2, label: 'อังคาร'}, {val: 3, label: 'พุธ'}, {val: 4, label: 'พฤหัสบดี'}, {val: 5, label: 'ศุกร์'}, {val: 6, label: 'เสาร์'}, {val: 0, label: 'อาทิตย์'} ];
+            const currentDays = cls.teachingDays || [];
+            const checkboxesHtml = daysOptions.map(d => `<label class="flex items-center gap-2"><input type="checkbox" class="swal-class-day" value="${d.val}" ${currentDays.includes(d.val) ? 'checked' : ''}> ${d.label}</label>`).join('');
+            const { value: formValues } = await Swal.fire({
+                title: 'แก้ไขห้องเรียน', html: `<div class="text-left space-y-4"><div><label class="block text-sm font-medium mb-1">ชื่อห้องเรียน <span class="text-red-500">*</span></label><input id="swal-class-name" class="w-full border rounded p-2" value="${cls.name}"></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-sm font-medium mb-1">รหัสวิชา</label><input id="swal-subj-code" class="w-full border rounded p-2" value="${cls.subjectCode || ''}"></div><div><label class="block text-sm font-medium mb-1">ชื่อวิชา</label><input id="swal-subj-name" class="w-full border rounded p-2" value="${cls.subjectName || ''}"></div></div><div><label class="block text-sm font-medium mb-2">วันที่สอน</label><div class="grid grid-cols-2 gap-2 text-sm">${checkboxesHtml}</div></div></div>`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'บันทึกการแก้ไข', cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    const name = document.getElementById('swal-class-name').value;
+                    if (!name) Swal.showValidationMessage('กรุณากรอกชื่อห้องเรียน'); return { name, subjectCode: document.getElementById('swal-subj-code').value, subjectName: document.getElementById('swal-subj-name').value, days: Array.from(document.querySelectorAll('.swal-class-day:checked')).map(cb => parseInt(cb.value)) };
+                }
+            });
+            if (formValues && formValues.name) { cls.name = formValues.name; cls.subjectCode = formValues.subjectCode; cls.subjectName = formValues.subjectName; cls.teachingDays = formValues.days; saveState(); renderClasses(); refreshAllDropdowns(); toast('แก้ไขข้อมูลเรียบร้อย'); }
+        }
+
+        function deleteClass(id) {
+            Swal.fire({ title: 'ยืนยันลบห้องเรียน?', text: 'ข้อมูลนักเรียนและการมาเรียนของห้องนี้จะถูกลบด้วย', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' }).then((res) => {
+                if(res.isConfirmed) { appState.classes = appState.classes.filter(c => c.id !== id); appState.students = appState.students.filter(s => s.classId !== id); saveState(); renderClasses(); refreshAllDropdowns(); toast('ลบห้องเรียนเรียบร้อย'); }
+            });
+        }
+
+        function renderStudentTable() {
+            const tbody = document.getElementById('admin-std-table'), classFilter = document.getElementById('std-filter-class').value;
+            let filtered = appState.students; if(classFilter) filtered = filtered.filter(s => s.classId === classFilter);
+            filtered.sort((a,b) => a.no - b.no); tbody.innerHTML = '';
+            filtered.forEach(s => {
+                const cls = appState.classes.find(c => c.id === s.classId);
+                tbody.innerHTML += `<tr class="hover:bg-gray-50 border-b"><td class="p-3 md:p-4 font-bold text-center">${s.no}</td><td class="p-3 md:p-4">${s.code}</td><td class="p-3 md:p-4">${s.name}${cls ? `<span class="text-xs text-gray-400 bg-gray-200 px-1 rounded ml-1 block w-max mt-1 md:inline md:mt-0">${cls.name}</span>` : ''}</td><td class="p-3 md:p-4 text-right flex justify-end gap-1"><button onclick="editStudentModal('${s.id}')" class="text-blue-500 hover:bg-blue-100 w-8 h-8 rounded transition"><i class="fas fa-edit"></i></button><button onclick="deleteStudent('${s.id}')" class="text-red-500 hover:bg-red-100 w-8 h-8 rounded transition"><i class="fas fa-trash"></i></button></td></tr>`;
+            });
+            if(!filtered.length) tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-gray-500">ไม่มีข้อมูลนักเรียน</td></tr>`;
+        }
+
+        async function addStudentModal() {
+            const classId = document.getElementById('std-filter-class').value;
+            if(!classId) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกห้องเรียนจาก Dropdown ด้านบนก่อนเพิ่มนักเรียน', 'warning');
+            const { value: formValues } = await Swal.fire({
+                title: 'เพิ่มนักเรียน 1 คน', html: `<input id="swal-input1" class="swal2-input" placeholder="เลขที่" type="number"><input id="swal-input2" class="swal2-input" placeholder="รหัสประจำตัว"><input id="swal-input3" class="swal2-input" placeholder="ชื่อ-นามสกุล">`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก',
+                preConfirm: () => [document.getElementById('swal-input1').value, document.getElementById('swal-input2').value, document.getElementById('swal-input3').value]
+            });
+            if (formValues && formValues[0] && formValues[1] && formValues[2]) {
+                appState.students.push({ id: 's_' + Date.now() + Math.random().toString(36).substr(2, 5), classId: classId, no: parseInt(formValues[0]), code: formValues[1], name: formValues[2] });
+                saveState(); renderStudentTable(); toast('เพิ่มนักเรียนเรียบร้อย');
+            }
+        }
+
+        async function editStudentModal(id) {
+            const std = appState.students.find(s => s.id === id); if(!std) return;
+            const { value: formValues } = await Swal.fire({
+                title: 'แก้ไขข้อมูลนักเรียน', html: `<div class="text-left space-y-3 mt-4"><div><label class="block text-sm font-medium mb-1">เลขที่</label><input id="swal-edit-no" class="w-full border rounded p-2" type="number" value="${std.no}"></div><div><label class="block text-sm font-medium mb-1">รหัสประจำตัว</label><input id="swal-edit-code" class="w-full border rounded p-2" type="text" value="${std.code}"></div><div><label class="block text-sm font-medium mb-1">ชื่อ-นามสกุล</label><input id="swal-edit-name" class="w-full border rounded p-2" type="text" value="${std.name}"></div></div>`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    const no = document.getElementById('swal-edit-no').value, code = document.getElementById('swal-edit-code').value, name = document.getElementById('swal-edit-name').value;
+                    if (!no || !code || !name) Swal.showValidationMessage('กรุณากรอกข้อมูลให้ครบถ้วน'); return { no: parseInt(no), code, name };
+                }
+            });
+            if (formValues) { std.no = formValues.no; std.code = formValues.code; std.name = formValues.name; saveState(); renderStudentTable(); toast('แก้ไขข้อมูลเรียบร้อย'); }
+        }
+
+        async function addBulkStudentModal() {
+            const classId = document.getElementById('std-filter-class').value;
+            if(!classId) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกห้องเรียนจาก Dropdown ด้านบนก่อน', 'warning');
+            const { value: text } = await Swal.fire({
+                title: 'นำเข้านักเรียนจาก Excel', html: `<p class="text-sm text-gray-500 mb-2 text-left">คัดลอกข้อมูล 3 คอลัมน์ <br><b>(เลขที่, รหัสประจำตัว, ชื่อ-สกุล)</b> <br>จากโปรแกรม Excel/Sheets มาวางด้านล่าง</p><textarea id="excel-data" class="w-full border rounded p-3 text-sm focus:ring-2 focus:ring-primary-500 outline-none" placeholder="1\t12345\tนายสมชาย เรียนดี\n2\t12346\tนางสาวสมหญิง ตั้งใจ" style="height: 150px; font-family: monospace; white-space: pre;"></textarea>`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'นำเข้าข้อมูล', cancelButtonText: 'ยกเลิก', preConfirm: () => document.getElementById('excel-data').value
+            });
+            if (text) {
+                const lines = text.trim().split('\n'); let addedCount = 0;
+                lines.forEach(line => {
+                    const cols = line.split('\t'); 
+                    if(cols.length >= 3) {
+                        const no = parseInt(cols[0].trim()), code = cols[1].trim(), name = cols[2].trim();
+                        if(!isNaN(no) && code && name) { appState.students.push({ id: 's_' + Date.now() + Math.random().toString(36).substr(2, 5), classId: classId, no: no, code: code, name: name }); addedCount++; }
+                    }
+                });
+                if(addedCount > 0) { saveState(); renderStudentTable(); Swal.fire('สำเร็จ!', `เพิ่มนักเรียนสำเร็จ ${addedCount} คน`, 'success'); } else Swal.fire('รูปแบบไม่ถูกต้อง', 'กรุณาตรวจสอบรูปแบบการวางข้อมูล', 'error');
+            }
+        }
+
+        function deleteStudent(id) {
+            Swal.fire({ title: 'ยืนยันลบนักเรียน?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' }).then((res) => {
+                if(res.isConfirmed) { appState.students = appState.students.filter(s => s.id !== id); saveState(); renderStudentTable(); }
+            });
+        }
+
+        function renderAssignments() {
+            const container = document.getElementById('admin-assignment-list');
+            const classFilter = document.getElementById('assign-filter-class').value;
+            let filtered = appState.assignments || [];
+            if(classFilter) filtered = filtered.filter(a => a.classId === classFilter);
+            container.innerHTML = '';
+            filtered.forEach(a => {
+                const cls = appState.classes.find(c => c.id === a.classId);
+                container.innerHTML += `<div class="bg-white p-4 md:p-5 rounded-xl shadow border-l-4 border-yellow-500 flex flex-col md:flex-row justify-between items-start md:items-center gap-4"><div class="w-full md:w-auto"><h3 class="text-base md:text-lg font-bold text-gray-800">${a.title}</h3><p class="text-xs md:text-sm text-gray-500 mt-1 flex flex-col sm:flex-row gap-1 sm:gap-2 items-start sm:items-center"><span class="bg-gray-100 px-2 py-1 rounded inline-block">${cls ? cls.name : 'ทุกห้อง'}</span><span class="whitespace-nowrap"><i class="fas fa-calendar-alt mr-1"></i> กำหนดส่ง: ${formatThaiDateOnly(a.dueDate)}</span></p></div><div class="flex items-center justify-between w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 shrink-0"><div class="text-center bg-yellow-50 px-4 py-1.5 md:px-4 md:py-2 rounded-lg mr-4"><span class="block font-bold text-yellow-600 text-lg md:text-xl">${a.maxScore}</span><span class="text-[10px] md:text-xs text-yellow-600">คะแนน</span></div><div class="flex gap-2"><button onclick="editAssignment('${a.id}')" class="text-blue-500 bg-blue-50 hover:bg-blue-100 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center transition shadow-sm"><i class="fas fa-edit"></i></button><button onclick="deleteAssignment('${a.id}')" class="text-red-500 bg-red-50 hover:bg-red-100 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center transition shadow-sm"><i class="fas fa-trash"></i></button></div></div></div>`;
+            });
+            if(!filtered.length) container.innerHTML = `<div class="text-center text-gray-500 py-8 bg-white rounded-xl">ยังไม่มีการสั่งงาน</div>`;
+        }
+
+        async function addAssignmentModal() {
+            let classOptions = appState.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            if(!classOptions) return Swal.fire('ไม่มีห้องเรียน', 'กรุณาสร้างห้องเรียนก่อนสั่งงาน', 'warning');
+            const { value: formValues } = await Swal.fire({
+                title: 'สั่งงานใหม่', html: `<div class="text-left space-y-4 mt-2"><div><label class="block text-sm font-medium mb-1">เลือกห้องเรียน</label><select id="swal-asn-class" class="w-full border rounded p-2">${classOptions}</select></div><div><label class="block text-sm font-medium mb-1">หัวข้อเรื่อง/ชื่องาน</label><input id="swal-asn-title" class="w-full border rounded p-2" placeholder="เช่น ใบงานที่ 1.1"></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-sm font-medium mb-1">คะแนนเต็ม</label><input id="swal-asn-score" type="number" class="w-full border rounded p-2" value="10"></div><div><label class="block text-sm font-medium mb-1">กำหนดส่ง</label><input id="swal-asn-date" type="date" class="w-full border rounded p-2"></div></div></div>`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'บันทึกสั่งงาน', cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    const classId = document.getElementById('swal-asn-class').value, title = document.getElementById('swal-asn-title').value, score = document.getElementById('swal-asn-score').value, date = document.getElementById('swal-asn-date').value;
+                    if (!title || !date) Swal.showValidationMessage('กรุณากรอกหัวข้อและกำหนดส่งให้ครบ'); return { classId, title, maxScore: parseInt(score)||0, dueDate: date };
+                }
+            });
+            if (formValues) {
+                if(!appState.assignments) appState.assignments = [];
+                appState.assignments.push({ id: 'asn_' + Date.now(), ...formValues, createdAt: new Date().toISOString() });
+                saveState(); renderAssignments(); toast('สั่งงานเรียบร้อย');
+            }
+        }
+
+        async function editAssignment(id) {
+            const asn = appState.assignments.find(a => a.id === id); if(!asn) return;
+            let classOptions = appState.classes.map(c => `<option value="${c.id}" ${c.id === asn.classId ? 'selected' : ''}>${c.name}</option>`).join('');
+            const { value: formValues } = await Swal.fire({
+                title: 'แก้ไขการสั่งงาน', html: `<div class="text-left space-y-4 mt-2"><div><label class="block text-sm font-medium mb-1">เลือกห้องเรียน</label><select id="swal-asn-class" class="w-full border rounded p-2">${classOptions}</select></div><div><label class="block text-sm font-medium mb-1">หัวข้อเรื่อง/ชื่องาน</label><input id="swal-asn-title" class="w-full border rounded p-2" value="${asn.title}"></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-sm font-medium mb-1">คะแนนเต็ม</label><input id="swal-asn-score" type="number" class="w-full border rounded p-2" value="${asn.maxScore}"></div><div><label class="block text-sm font-medium mb-1">กำหนดส่ง</label><input id="swal-asn-date" type="date" class="w-full border rounded p-2" value="${asn.dueDate}"></div></div></div>`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'บันทึกแก้ไข', cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    const classId = document.getElementById('swal-asn-class').value, title = document.getElementById('swal-asn-title').value, score = document.getElementById('swal-asn-score').value, date = document.getElementById('swal-asn-date').value;
+                    if (!title || !date) Swal.showValidationMessage('กรุณากรอกหัวข้อและกำหนดส่งให้ครบ'); return { classId, title, maxScore: parseInt(score)||0, dueDate: date };
+                }
+            });
+            if (formValues) { asn.classId = formValues.classId; asn.title = formValues.title; asn.maxScore = formValues.maxScore; asn.dueDate = formValues.dueDate; saveState(); renderAssignments(); toast('แก้ไขงานเรียบร้อย'); }
+        }
+
+        function deleteAssignment(id) {
+            Swal.fire({ title: 'ยืนยันลบการสั่งงาน?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' }).then((res) => {
+                if(res.isConfirmed) { appState.assignments = appState.assignments.filter(a => a.id !== id); saveState(); renderAssignments(); }
+            });
+        }
+
+        function renderRandomQuestions() {
+            const container = document.getElementById('admin-rq-list');
+            const questions = appState.randomQuestions || [];
+            if (questions.length === 0) { container.innerHTML = '<p class="text-center text-gray-500 py-4">ยังไม่มีคำถามในระบบ</p>'; return; }
+            const grouped = {};
+            questions.forEach(q => { if(!grouped[q.topic]) grouped[q.topic] = []; grouped[q.topic].push(q); });
+            let html = '';
+            for(const topic in grouped) {
+                html += `<div class="border rounded-lg overflow-hidden mb-4"><div class="bg-gray-100 px-4 py-3 font-bold text-gray-700 flex flex-col md:flex-row justify-between items-start md:items-center gap-2"><span>หัวข้อ: <span class="text-blue-600">${topic}</span> <span class="text-sm font-normal text-gray-500 ml-2">(${grouped[topic].length} คำถาม)</span></span><button onclick="deleteTopicRQ('${topic}')" class="text-red-500 hover:text-red-700 text-sm bg-red-50 px-3 py-1 rounded"><i class="fas fa-trash"></i> ลบหัวข้อ</button></div><ul class="divide-y text-sm">`;
+                grouped[topic].forEach((q, i) => {
+                    let ansText = q.answer ? `<br><span class="text-green-600 text-xs font-semibold mt-1 inline-block">เฉลย: ${q.answer}</span>` : '';
+                    html += `<li class="px-4 py-3 flex justify-between items-center hover:bg-gray-50 group gap-4"><div class="text-gray-800 flex-grow">${i+1}. ${q.question}${ansText}</div><button onclick="deleteRQ('${q.id}')" class="text-gray-300 hover:text-red-500 shrink-0 p-2"><i class="fas fa-times text-lg"></i></button></li>`;
+                });
+                html += `</ul></div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        async function addRandomQuestionModal() {
+            const existingTopics = [...new Set((appState.randomQuestions || []).map(q => q.topic))];
+            let topicOptions = existingTopics.map(t => `<option value="${t}">${t}</option>`).join('');
+            const { value: formValues } = await Swal.fire({
+                title: 'เพิ่มคำถามสุ่ม', html: `<div class="text-left space-y-3 mt-4"><div><label class="block text-sm font-medium mb-1">หัวข้อเรื่อง (เลือก หรือ พิมพ์ใหม่)</label><input type="text" id="swal-rq-topic" class="w-full border rounded p-2 focus:ring-primary-500 outline-none" list="rq-topics" placeholder="เช่น วิทยาศาสตร์ ม.1"><datalist id="rq-topics">${topicOptions}</datalist></div><div><label class="block text-sm font-medium mb-1">คำถาม (สามารถใส่ได้หลายข้อ โดยเว้นบรรทัด)</label><textarea id="swal-rq-questions" class="w-full border rounded p-2 focus:ring-primary-500 outline-none" rows="3" placeholder="ข้อที่ 1...\\nข้อที่ 2..."></textarea></div><div><label class="block text-sm font-medium mb-1">เฉลย (ไม่บังคับ)</label><textarea id="swal-rq-answer" class="w-full border rounded p-2 focus:ring-primary-500 outline-none" rows="2" placeholder="พิมพ์เฉลยที่นี่ (ถ้ามี)..."></textarea></div></div>`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    const topic = document.getElementById('swal-rq-topic').value.trim(), qText = document.getElementById('swal-rq-questions').value.trim(), aText = document.getElementById('swal-rq-answer').value.trim();
+                    if (!topic || !qText) Swal.showValidationMessage('กรุณากรอกหัวข้อและคำถามให้ครบ'); return { topic, questionsText: qText, answerText: aText };
+                }
+            });
+            if (formValues) {
+                if(!appState.randomQuestions) appState.randomQuestions = [];
+                const lines = formValues.questionsText.split('\n').map(l => l.trim()).filter(l => l);
+                lines.forEach((line, idx) => { appState.randomQuestions.push({ id: 'rq_' + Date.now() + '_' + idx, topic: formValues.topic, question: line, answer: formValues.answerText }); });
+                saveState(); renderRandomQuestions(); toast('เพิ่มคำถามเรียบร้อย');
+            }
+        }
+
+        function deleteRQ(id) { appState.randomQuestions = appState.randomQuestions.filter(q => q.id !== id); saveState(); renderRandomQuestions(); }
+        function deleteTopicRQ(topic) {
+            Swal.fire({ title: `ยืนยันลบหัวข้อ?`, text: `คำถามทั้งหมดในหัวข้อ "${topic}" จะถูกลบถาวร`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'ลบหัวข้อ' }).then((res) => {
+                if(res.isConfirmed) { appState.randomQuestions = appState.randomQuestions.filter(q => q.topic !== topic); saveState(); renderRandomQuestions(); toast('ลบหัวข้อเรียบร้อย'); }
+            });
+        }
+
+        function renderExams() {
+            const container = document.getElementById('admin-mooc-list'), classFilter = document.getElementById('mooc-filter-class').value;
+            let filtered = appState.exams || []; if(classFilter) filtered = filtered.filter(e => e.classId === classFilter);
+            container.innerHTML = '';
+            filtered.forEach(e => {
+                const cls = appState.classes.find(c => c.id === e.classId);
+                container.innerHTML += `<div class="bg-white p-4 md:p-5 rounded-xl shadow border-l-4 border-indigo-500 flex flex-col md:flex-row justify-between items-start gap-4"><div class="flex-grow w-full md:pr-4"><h3 class="text-base md:text-lg font-bold text-gray-800">${e.title}</h3><p class="text-xs md:text-sm text-gray-500 mb-2"><span class="bg-gray-100 px-2 py-1 rounded inline-block mr-2">${cls ? cls.name : ''}</span></p><p class="text-xs md:text-sm text-gray-600 line-clamp-2">${e.content || 'ไม่มีเนื้อหาบรรยาย'}</p></div><div class="flex flex-row md:flex-col items-center md:items-end justify-between w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 gap-2 shrink-0"><div class="text-center bg-indigo-50 px-4 py-1.5 md:px-3 md:py-1 rounded-lg"><span class="block font-bold text-indigo-600 text-lg md:text-base">${e.questions ? e.questions.length : 0}</span><span class="text-[10px] text-indigo-600">ข้อสอบ</span></div><div class="flex gap-2"><button onclick="editExam('${e.id}')" class="text-blue-500 bg-blue-50 hover:bg-blue-100 p-2 md:px-3 md:py-1.5 rounded text-sm transition font-bold"><i class="fas fa-edit md:mr-1"></i> <span class="hidden md:inline">แก้ไข</span></button><button onclick="deleteExam('${e.id}')" class="text-red-400 hover:text-red-600 text-sm"><i class="fas fa-trash md:mr-1"></i> <span class="hidden md:inline">ลบ</span></button></div></div></div>`;
+            });
+            if(!filtered.length) container.innerHTML = `<div class="text-center text-gray-500 py-8 bg-white rounded-xl">ยังไม่มีการสร้างบทเรียน/แบบทดสอบ</div>`;
+        }
+
+        function toggleMoocForm(show) {
+            document.getElementById('mooc-main-view').classList.toggle('hidden', show); document.getElementById('mooc-form-view').classList.toggle('hidden', !show);
+            if(show && !document.getElementById('mooc-edit-id').value) {
+                document.getElementById('mooc-form-title-text').innerText = 'สร้างบทเรียนใหม่'; document.getElementById('mooc-input-title').value = ''; document.getElementById('mooc-input-content').value = ''; document.getElementById('mooc-questions-container').innerHTML = ''; addMoocQuestion();
+            }
+        }
+
+        function addMoocQuestion(qData = null) {
+            const container = document.getElementById('mooc-questions-container'), id = 'q_' + Date.now() + Math.random().toString(36).substr(2,4);
+            const q = qData ? qData.q : '', opts = qData && qData.options ? qData.options : ['', '', '', ''], ans = qData ? qData.ans : 0;
+            container.insertAdjacentHTML('beforeend', `<div class="bg-gray-50 p-4 rounded-lg border border-gray-200 relative mooc-q-item" data-id="${id}"><button onclick="this.parentElement.remove()" class="absolute top-2 right-2 text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button><div class="mb-3"><label class="block text-sm font-bold mb-1 text-gray-700">คำถาม</label><input type="text" class="w-full border border-gray-300 rounded p-2 mooc-q-text focus:ring-1 focus:ring-indigo-500 outline-none" placeholder="โจทย์คำถาม..." value="${q}"></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3"><div class="flex items-center gap-2"><span class="text-sm font-bold text-gray-500 w-4">ก.</span><input type="text" class="flex-grow border rounded p-1.5 text-sm mooc-q-opt" placeholder="ตัวเลือก 1" value="${opts[0]}"></div><div class="flex items-center gap-2"><span class="text-sm font-bold text-gray-500 w-4">ข.</span><input type="text" class="flex-grow border rounded p-1.5 text-sm mooc-q-opt" placeholder="ตัวเลือก 2" value="${opts[1]}"></div><div class="flex items-center gap-2"><span class="text-sm font-bold text-gray-500 w-4">ค.</span><input type="text" class="flex-grow border rounded p-1.5 text-sm mooc-q-opt" placeholder="ตัวเลือก 3" value="${opts[2]}"></div><div class="flex items-center gap-2"><span class="text-sm font-bold text-gray-500 w-4">ง.</span><input type="text" class="flex-grow border rounded p-1.5 text-sm mooc-q-opt" placeholder="ตัวเลือก 4" value="${opts[3]}"></div></div><div class="flex items-center gap-2 bg-green-50 p-2 rounded border border-green-100"><label class="text-sm font-bold text-green-700">เฉลยข้อที่ถูกต้อง:</label><select class="border border-green-300 rounded p-1 text-sm bg-white text-green-800 mooc-q-ans outline-none w-full md:w-auto"><option value="0" ${ans === 0 ? 'selected' : ''}>ก. ตัวเลือก 1</option><option value="1" ${ans === 1 ? 'selected' : ''}>ข. ตัวเลือก 2</option><option value="2" ${ans === 2 ? 'selected' : ''}>ค. ตัวเลือก 3</option><option value="3" ${ans === 3 ? 'selected' : ''}>ง. ตัวเลือก 4</option></select></div></div>`);
+        }
+
+        function editExam(id) {
+            const exam = appState.exams.find(e => e.id === id); if(!exam) return;
+            document.getElementById('mooc-edit-id').value = id; document.getElementById('mooc-form-title-text').innerText = 'แก้ไขบทเรียน'; document.getElementById('mooc-input-title').value = exam.title; document.getElementById('mooc-input-class').value = exam.classId; document.getElementById('mooc-input-content').value = exam.content;
+            const container = document.getElementById('mooc-questions-container'); container.innerHTML = '';
+            if(exam.questions && exam.questions.length > 0) { exam.questions.forEach(q => addMoocQuestion(q)); } else { addMoocQuestion(); }
+            toggleMoocForm(true);
+        }
+
+        function saveMooc() {
+            const title = document.getElementById('mooc-input-title').value.trim(), classId = document.getElementById('mooc-input-class').value, content = document.getElementById('mooc-input-content').value.trim(), editId = document.getElementById('mooc-edit-id').value;
+            if(!title) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุหัวข้อบทเรียน', 'warning'); if(!classId) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกห้องเรียน', 'warning');
+            const questions = []; let isValid = true;
+            document.querySelectorAll('.mooc-q-item').forEach(el => {
+                const qText = el.querySelector('.mooc-q-text').value.trim(), opts = Array.from(el.querySelectorAll('.mooc-q-opt')).map(inp => inp.value.trim()), ans = parseInt(el.querySelector('.mooc-q-ans').value);
+                if(!qText) isValid = false; questions.push({ q: qText, options: opts, ans: ans });
+            });
+            if(!isValid && questions.length > 0) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอกโจทย์คำถามให้ครบทุกข้อ', 'warning');
+            if(!appState.exams) appState.exams = [];
+            if(editId) { const idx = appState.exams.findIndex(e => e.id === editId); if(idx > -1) { appState.exams[idx].title = title; appState.exams[idx].classId = classId; appState.exams[idx].content = content; appState.exams[idx].questions = questions; } } 
+            else { appState.exams.push({ id: 'exam_' + Date.now(), classId: classId, title: title, content: content, questions: questions, createdAt: new Date().toISOString() }); }
+            saveState(); document.getElementById('mooc-edit-id').value = ''; renderExams(); toggleMoocForm(false); toast('บันทึกบทเรียนเรียบร้อย');
+        }
+
+        function deleteExam(id) {
+            Swal.fire({ title: 'ยืนยันลบบทเรียน?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' }).then((res) => {
+                if(res.isConfirmed) { appState.exams = appState.exams.filter(e => e.id !== id); saveState(); renderExams(); }
+            });
+        }
+
+        function populateGradingAssignments() {
+            const classId = document.getElementById('grad-filter-class').value, assignSelect = document.getElementById('grad-filter-assign');
+            const prevVal = assignSelect.value;
+            assignSelect.innerHTML = '<option value="">-- เลือกชิ้นงาน --</option>';
+            if(classId) { 
+                const assignments = (appState.assignments || []).filter(a => a.classId === classId); 
+                assignments.forEach(a => { assignSelect.innerHTML += `<option value="${a.id}">${a.title} (เต็ม ${a.maxScore})</option>`; }); 
+                if(assignments.some(a => a.id === prevVal)) assignSelect.value = prevVal;
+            }
+            renderGradingList();
+        }
+
+        function renderGradingList() {
+            const classId = document.getElementById('grad-filter-class').value, assignId = document.getElementById('grad-filter-assign').value, tbody = document.getElementById('admin-grad-table'), btnContainer = document.getElementById('grad-save-btn-container');
+            if(!classId || !assignId) { tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500">กรุณาเลือกห้องเรียนและชิ้นงานด้านบน</td></tr>`; btnContainer.classList.add('hidden'); return; }
+            const asn = appState.assignments.find(a => a.id === assignId), maxScore = asn ? asn.maxScore : 10;
+            let students = appState.students.filter(s => s.classId === classId).sort((a,b) => a.no - b.no); tbody.innerHTML = '';
+            students.forEach(s => {
+                const grade = (appState.grades || []).find(g => g.studentId === s.id && g.assignmentId === assignId), currentScore = grade ? grade.score : '', currentRemark = grade && grade.remark ? grade.remark : '';
+                const statusHtml = grade ? `<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">ตรวจแล้ว</span>` : `<span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs font-bold">รอตรวจ</span>`;
+                tbody.innerHTML += `<tr class="hover:bg-gray-50 border-b"><td class="p-3 md:p-4 font-bold text-center">${s.no}</td><td class="p-3 md:p-4">${s.name} <span class="text-xs text-gray-400 block">${s.code}</span></td><td class="p-3 md:p-4 text-center">${statusHtml}</td><td class="p-3 md:p-4 text-center whitespace-nowrap"><input type="number" class="w-16 border rounded p-1 text-center font-bold focus:ring-2 focus:ring-primary-500 outline-none grad-score-input" data-student="${s.id}" data-assign="${assignId}" value="${currentScore}" max="${maxScore}" min="0"><span class="text-sm text-gray-500 hidden md:inline">/${maxScore}</span></td><td class="p-3 md:p-4 min-w-[150px]"><input type="text" class="w-full border rounded p-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 grad-remark-input" data-student="${s.id}" data-assign="${assignId}" value="${currentRemark}" placeholder="พิมพ์หมายเหตุ..."></td></tr>`;
+            });
+            if(students.length > 0) { btnContainer.classList.remove('hidden'); } else { tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500">ไม่มีนักเรียนในห้องนี้</td></tr>`; btnContainer.classList.add('hidden'); }
+        }
+
+        function saveGradingScores() {
+            let savedCount = 0;
+            document.querySelectorAll('.grad-score-input').forEach(inp => {
+                const stdId = inp.dataset.student, asnId = inp.dataset.assign, scoreVal = inp.value, remarkInp = document.querySelector(`.grad-remark-input[data-student="${stdId}"][data-assign="${asnId}"]`), remarkVal = remarkInp ? remarkInp.value : '';
+                if(scoreVal !== '') {
+                    appState.grades = appState.grades.filter(g => !(g.studentId === stdId && g.assignmentId === asnId));
+                    appState.grades.push({ id: 'grd_' + Date.now() + Math.random().toString(36).substr(2,4), studentId: stdId, assignmentId: asnId, type: 'assignment', score: parseFloat(scoreVal), date: new Date().toISOString().split('T')[0], remark: remarkVal });
+                    savedCount++;
+                }
+            });
+            if(savedCount > 0) { saveState(); toast('บันทึกคะแนนเรียบร้อย'); renderGradingList(); } else { toast('ไม่มีคะแนนใหม่ให้บันทึก', 'info'); }
+        }
+
+        function renderScoresOverview() {
+            const classId = document.getElementById('score-filter-class').value, thead = document.getElementById('score-table-head'), tbody = document.getElementById('score-table-body');
+            if(!classId) { thead.innerHTML = ''; tbody.innerHTML = `<tr><td class="p-8 text-center text-gray-500">กรุณาเลือกห้องเรียน</td></tr>`; return; }
+            const students = appState.students.filter(s => s.classId === classId).sort((a,b) => a.no - b.no), assignments = (appState.assignments || []).filter(a => a.classId === classId);
+            let headHtml = `<tr><th class="p-3 w-16 text-center">เลขที่</th><th class="p-3 w-48">ชื่อ-สกุล</th><th class="p-3 text-center border-l border-primary-200">มาเรียน</th>`;
+            assignments.forEach(a => { headHtml += `<th class="p-3 text-center border-l border-primary-200 whitespace-nowrap"><span class="block text-xs font-normal text-primary-600">${a.title.length > 15 ? a.title.substring(0, 15) + '...' : a.title}</span>(เต็ม ${a.maxScore})</th>`; });
+            headHtml += `<th class="p-3 text-center border-l border-primary-200 font-bold bg-primary-100">รวม</th></tr>`; thead.innerHTML = headHtml; tbody.innerHTML = '';
+            students.forEach(s => {
+                let attScore = 0; appState.attendance.forEach(record => { if(record.classId === classId && record.records[s.id]) { if(record.records[s.id] === 'present') attScore += 1; else if(record.records[s.id] === 'late') attScore += 0.5; } });
+                let totalScore = attScore, rowHtml = `<tr class="hover:bg-gray-50 border-b"><td class="p-3 text-center font-bold">${s.no}</td><td class="p-3 whitespace-nowrap">${s.name}</td><td class="p-3 text-center border-l bg-green-50/50">${attScore}</td>`;
+                assignments.forEach(a => { const grade = appState.grades.find(g => g.studentId === s.id && g.assignmentId === a.id), score = grade ? parseFloat(grade.score) : 0; totalScore += score; rowHtml += `<td class="p-3 text-center border-l">${grade ? score : '<span class="text-gray-300">-</span>'}</td>`; });
+                rowHtml += `<td class="p-3 text-center border-l font-bold bg-primary-50 text-primary-700">${totalScore}</td></tr>`; tbody.innerHTML += rowHtml;
+            });
+            if(students.length === 0) tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-gray-500">ไม่มีนักเรียนในห้องนี้</td></tr>`;
+        }
+
+        function renderAttendanceView() {
+            const classId = document.getElementById('att-view-filter-class').value, dateStr = formatThaiDateOnly(document.getElementById('att-view-filter-date').value), summaryContainer = document.getElementById('att-view-summary'), tbody = document.getElementById('att-view-table-body');
+            if(!classId) { summaryContainer.innerHTML = ''; tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500">กรุณาเลือกห้องเรียนด้านบน</td></tr>`; return; }
+            const students = appState.students.filter(s => s.classId === classId).sort((a,b) => a.no - b.no), allAtt = appState.attendance.filter(a => a.classId === classId), dayAtt = allAtt.find(a => a.date === dateStr);
+            let dayP = 0, dayA = 0, dayL = 0, dayLate = 0, totalStudents = students.length;
+            if (dayAtt) { students.forEach(s => { const ds = dayAtt.records[s.id]; if(ds === 'present') dayP++; else if(ds === 'absent') dayA++; else if(ds === 'leave') dayL++; else if(ds === 'late') dayLate++; else dayA++; }); } else { dayA = totalStudents; }
+            let dayPercent = totalStudents > 0 ? Math.round(((dayP + dayLate) / totalStudents) * 100) : 0;
+            const stdStats = {}; students.forEach(s => stdStats[s.id] = { p: 0, a: 0, l: 0, late: 0 });
+            allAtt.forEach(record => { students.forEach(s => { const stat = record.records[s.id]; if(stat === 'present') stdStats[s.id].p++; else if(stat === 'late') stdStats[s.id].late++; else if(stat === 'absent') stdStats[s.id].a++; else if(stat === 'leave') stdStats[s.id].l++; }); });
+            summaryContainer.innerHTML = `<div class="bg-white p-4 rounded-xl shadow border-l-4 border-primary-500 flex flex-col justify-center"><p class="text-gray-500 text-sm mb-1">เปอร์เซ็นต์มาเรียน (วันนี้)</p><div class="flex items-baseline gap-2"><p class="text-3xl font-bold text-primary-600">${dayAtt ? dayPercent + '%' : '-'}</p></div></div><div class="bg-white p-4 rounded-xl shadow border-l-4 border-green-500 flex flex-col justify-center"><p class="text-gray-500 text-sm mb-1">มาเรียน (วันนี้)</p><p class="text-2xl font-bold text-green-600">${dayAtt ? dayP + dayLate : '-'} <span class="text-sm font-normal text-gray-500">คน</span></p></div><div class="bg-white p-4 rounded-xl shadow border-l-4 border-red-500 flex flex-col justify-center"><p class="text-gray-500 text-sm mb-1">ขาดเรียน (วันนี้)</p><p class="text-2xl font-bold text-red-600">${dayAtt ? dayA : '-'} <span class="text-sm font-normal text-gray-500">คน</span></p></div><div class="bg-white p-4 rounded-xl shadow border-l-4 border-yellow-500 flex flex-col justify-center"><p class="text-gray-500 text-sm mb-1">ลา/ธุระ (วันนี้)</p><p class="text-2xl font-bold text-yellow-600">${dayAtt ? dayL : '-'} <span class="text-sm font-normal text-gray-500">คน</span></p></div>`;
+            document.querySelector('#att-view-table-body').previousElementSibling.innerHTML = `<tr><th class="p-3 md:p-4 w-16 text-center">เลขที่</th><th class="p-3 md:p-4">ชื่อ-สกุล</th><th class="p-3 md:p-4 text-center">สถานะ (วันที่เลือก)</th><th class="p-3 md:p-4 text-center border-l bg-gray-100/50">สถิติสะสม (มา/ขาด/ลา)</th><th class="p-3 md:p-4 text-center border-l bg-gray-100/50">คิดเป็น %</th></tr>`;
+            tbody.innerHTML = '';
+            students.forEach(s => {
+                let dayStatHtml = '<span class="text-gray-300">-</span>';
+                if(dayAtt && dayAtt.records[s.id]) { const ds = dayAtt.records[s.id]; if(ds === 'present') dayStatHtml = '<span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">มาเรียน</span>'; else if(ds === 'absent') dayStatHtml = '<span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-bold">ขาด</span>'; else if(ds === 'leave') dayStatHtml = '<span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-bold">ลา/ธุระ</span>'; else if(ds === 'late') dayStatHtml = '<span class="bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-xs font-bold">มาสาย</span>'; } else if (dayAtt) { dayStatHtml = '<span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-bold">ขาด (ไม่เช็ค)</span>'; }
+                const st = stdStats[s.id], stdTotal = st.p + st.a + st.l + st.late, stdPct = stdTotal > 0 ? Math.round(((st.p + st.late) / stdTotal) * 100) : 0, stdTrend = stdPct >= 80 ? 'text-green-500' : (stdPct >= 60 ? 'text-yellow-500' : 'text-red-500');
+                tbody.innerHTML += `<tr class="hover:bg-gray-50 border-b"><td class="p-4 text-center font-bold">${s.no}</td><td class="p-4"><a href="javascript:void(0)" onclick="showStudentAttendanceModal('${s.id}')" class="font-medium text-blue-600 hover:text-blue-800 hover:underline transition" title="คลิกเพื่อดูประวัติการเข้าเรียน">${s.name}</a><span class="text-xs text-gray-400 block">${s.code}</span></td><td class="p-4 text-center">${dayStatHtml}</td><td class="p-4 text-center text-sm"><span class="text-green-600 font-bold" title="มาเรียน/สาย">${st.p + st.late}</span> / <span class="text-red-600 font-bold" title="ขาด">${st.a}</span> / <span class="text-yellow-600 font-bold" title="ลา/ธุระ">${st.l}</span></td><td class="p-4 text-center font-bold ${stdTotal === 0 ? 'text-gray-400' : stdTrend}">${stdTotal > 0 ? stdPct + '%' : '-'}</td></tr>`;
+            });
+            if(students.length === 0) tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500">ไม่มีนักเรียนในห้องนี้</td></tr>`;
+        }
+
+        function showStudentAttendanceModal(stdId) {
+            const std = appState.students.find(s => s.id === stdId); if(!std) return;
+            document.getElementById('std-att-modal-title').innerText = `ประวัติเข้าเรียน: ${std.name}`;
+            const list = document.getElementById('std-att-modal-list'); list.innerHTML = '';
+            const clsAtt = appState.attendance.filter(a => a.classId === std.classId).sort((a,b) => new Date(b.date) - new Date(a.date));
+            if(clsAtt.length === 0) { list.innerHTML = '<tr><td colspan="2" class="p-4 text-center text-gray-500">ไม่มีข้อมูลการเช็คชื่อ</td></tr>'; } else {
+                clsAtt.forEach(record => {
+                    const status = record.records[stdId];
+                    let badge = '<span class="bg-gray-100 text-gray-500 px-2 py-1 rounded text-xs font-bold">ไม่ระบุ/ขาด(ไม่เช็ค)</span>';
+                    if(status === 'present') badge = '<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">มาเรียน</span>'; else if(status === 'late') badge = '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">มาสาย</span>'; else if(status === 'absent') badge = '<span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">ขาดเรียน</span>'; else if(status === 'leave') badge = '<span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs font-bold">ลา/ธุระ</span>';
+                    list.innerHTML += `<tr><td class="p-3 border-b text-gray-700">${formatThaiDateOnly(record.date)}</td><td class="p-3 border-b text-center">${badge}</td></tr>`;
+                });
+            }
+            document.getElementById('student-attendance-modal').classList.remove('hidden');
+        }
+        function closeStudentAttendanceModal() { document.getElementById('student-attendance-modal').classList.add('hidden'); }
+
+        function renderAdminMessages() {
+            const list = document.getElementById('admin-msg-list'); list.innerHTML = '';
+            const stdMsgs = {}; appState.messages.forEach(m => { if(!stdMsgs[m.studentId]) stdMsgs[m.studentId] = []; stdMsgs[m.studentId].push(m); });
+            let unreadCount = 0;
+            const sortedStdIds = Object.keys(stdMsgs).sort((a,b) => { const lastA = stdMsgs[a][stdMsgs[a].length-1], lastB = stdMsgs[b][stdMsgs[b].length-1]; return (parseInt(lastB.id.replace('msg_','')) || 0) - (parseInt(lastA.id.replace('msg_','')) || 0); });
+            for(const stdId of sortedStdIds) {
+                const std = appState.students.find(s => s.id === stdId), msgs = stdMsgs[stdId], lastMsg = msgs[msgs.length - 1], hasUnread = msgs.some(m => m.sender === 'student' && !m.read);
+                if(hasUnread) unreadCount++;
+                if(std) {
+                    const cls = appState.classes.find(c => c.id === std.classId), clsName = cls ? cls.name : 'ไม่ระบุห้อง';
+                    list.innerHTML += `<div class="border-b p-3 md:p-4 hover:bg-gray-50 flex justify-between items-center cursor-pointer transition ${hasUnread ? 'bg-blue-50 border-l-4 border-blue-500' : ''}" onclick="openTeacherChat('${stdId}')"><div class="w-full overflow-hidden pr-2"><h4 class="font-bold text-sm md:text-base truncate ${hasUnread ? 'text-blue-800' : 'text-gray-800'}">${std.name} <span class="text-[10px] md:text-xs font-normal text-gray-600 ml-1 md:ml-2 bg-gray-200 px-2 py-0.5 rounded-full inline-block">${clsName} | เลขที่ ${std.no}</span></h4><p class="text-xs md:text-sm mt-1 ${hasUnread ? 'text-gray-800 font-bold' : 'text-gray-500'} truncate">${lastMsg.sender === 'teacher'? '<span class="text-gray-400">คุณ:</span> ' : ''}${lastMsg.text}</p></div><div class="text-[10px] md:text-xs text-gray-400 flex flex-col items-end gap-1 shrink-0 whitespace-nowrap"><span>${formatChatTime(lastMsg.time)}</span>${hasUnread ? '<span class="w-2 md:w-2.5 h-2 md:h-2.5 bg-red-500 rounded-full inline-block shadow"></span>' : ''}</div></div>`;
+                }
+            }
+            if(Object.keys(stdMsgs).length === 0) list.innerHTML = '<p class="text-center text-gray-500 py-8 text-sm">ไม่มีข้อความในระบบ</p>';
+            const badge = document.getElementById('msg-badge'); if(unreadCount > 0) { badge.innerText = unreadCount; badge.classList.remove('hidden'); } else badge.classList.add('hidden');
+        }
+
+        function openTeacherChat(stdId) {
+            activeChatStudentId = stdId; const std = appState.students.find(s => s.id === stdId), cls = appState.classes.find(c => c.id === std.classId);
+            document.getElementById('chat-modal-title').innerText = std.name; document.getElementById('chat-modal-subtitle').innerText = `${cls ? cls.name : 'ไม่ระบุห้อง'} | เลขที่ ${std.no}`;
+            let stateChanged = false; appState.messages.forEach(m => { if(m.studentId === stdId && m.sender === 'student' && !m.read) { m.read = true; stateChanged = true; } });
+            if(stateChanged) { saveState(); renderAdminMessages(); }
+            document.getElementById('teacher-chat-modal').classList.remove('hidden'); renderTeacherChatBox(); setTimeout(() => document.getElementById('teacher-chat-input').focus(), 100);
+        }
+
+        function closeTeacherChat() { document.getElementById('teacher-chat-modal').classList.add('hidden'); activeChatStudentId = null; }
+
+        function renderTeacherChatBox() {
+            if(!activeChatStudentId) return; const box = document.getElementById('teacher-chat-box'); let html = '';
+            appState.messages.filter(m => m.studentId === activeChatStudentId).forEach(m => {
+                if(m.sender === 'teacher') {
+                    let readIcon = m.read ? '<i class="fas fa-check-double text-green-300 ml-1" title="อ่านแล้ว"></i>' : '<i class="fas fa-check text-blue-200 opacity-70 ml-1" title="ส่งแล้ว"></i>';
+                    html += `<div class="flex justify-end w-full items-center group"><button onclick="deleteMessage('${m.id}')" class="text-gray-300 hover:text-red-500 mr-2 p-1 rounded-full hover:bg-red-50 transition md:opacity-0 md:group-hover:opacity-100"><i class="fas fa-trash text-sm"></i></button><div class="bg-primary-500 text-white rounded-2xl rounded-tr-none px-3 py-2 md:px-4 md:py-2 max-w-[85%] md:max-w-[80%] shadow"><p class="text-sm md:text-base">${m.text}</p><span class="flex justify-end items-center text-right text-[10px] text-primary-100 mt-1">${formatChatTime(m.time)} ${readIcon}</span></div></div>`;
+                } else {
+                    html += `<div class="flex justify-start w-full items-center group"><div class="bg-white border rounded-2xl rounded-tl-none px-3 py-2 md:px-4 md:py-2 max-w-[85%] md:max-w-[80%] shadow-sm"><p class="text-gray-800 text-sm md:text-base">${m.text}</p><span class="block text-[10px] text-gray-400 mt-1">นักเรียน • ${formatChatTime(m.time)}</span></div><button onclick="deleteMessage('${m.id}')" class="text-gray-300 hover:text-red-500 ml-2 p-1 rounded-full hover:bg-red-50 transition md:opacity-0 md:group-hover:opacity-100"><i class="fas fa-trash text-sm"></i></button></div>`;
+                }
+            });
+            box.innerHTML = html || '<div class="text-center text-gray-400 mt-10 text-sm">ยังไม่มีข้อความ เริ่มต้นทักทายได้เลย</div>'; box.scrollTop = box.scrollHeight;
+        }
+
+        function sendTeacherMessage() {
+            const input = document.getElementById('teacher-chat-input'), txt = input.value.trim(); if(!txt || !activeChatStudentId) return;
+            appState.messages.push({ id: 'msg_' + Date.now(), studentId: activeChatStudentId, text: txt, sender: 'teacher', time: getThaiDateTimeStr(), read: false });
+            input.value = ''; saveState(); renderTeacherChatBox(); renderAdminMessages();
+        }
+
+        function deleteMessage(msgId) {
+            Swal.fire({ title: 'ลบข้อความ?', text: "คุณต้องการลบข้อความนี้ใช่หรือไม่? ข้อความจะหายไปจากฝั่งนักเรียนด้วย", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', cancelButtonText: 'ยกเลิก', confirmButtonText: 'ลบข้อความ', customClass: { popup: 'rounded-2xl' } }).then((result) => {
+                if (result.isConfirmed) { appState.messages = appState.messages.filter(m => m.id !== msgId); saveState(); renderTeacherChatBox(); renderAdminMessages(); }
+            });
+        }
+    </script>
+</body>
+</html>
